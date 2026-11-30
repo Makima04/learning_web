@@ -28,6 +28,8 @@ export interface Passage {
   label: string;
   body: string;
   words: PassageWord[];
+  /** 仅阅读 A 题干与选项中命中的红宝书词汇（含题干/选项例句） */
+  itemWords?: PassageWord[];
   itemCount?: number;
   items?: PassageItem[];
   answers?: Record<string, string>; // 题号 → "A"|"B"|...

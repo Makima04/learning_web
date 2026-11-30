@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { ReviewBlocks } from "@/components/ReviewBlocks";
+import { CO_CPU_SCENE_GUIDES } from "@/data/kg/cs408CpuTaxonomy";
 import { DS_BIG_SCENE_GUIDES } from "@/data/kg/cs408DsBigTaxonomy";
 import { CS408_HANDOUT_METHODS } from "@/data/kg/cs408HandoutMethods";
 import { CS408_KNOWLEDGE_REVIEWS } from "@/data/kg/cs408TextbookReview";
-import { loadCs408BigGuide, type BigGuide } from "@/lib/kg/cs408BigGuide";
+import { getCachedCs408BigGuide, loadCs408BigGuide, type BigGuide } from "@/lib/kg/cs408BigGuide";
 import type { Cs408HandoutQuestion } from "@/lib/kg/cs408Handouts";
 import { examItemId, type ExamKind } from "@/lib/kg/exams408";
 import type { ReviewBlock, ReviewLesson } from "@/lib/kg/knowledgeReview";
@@ -46,6 +47,7 @@ function OriginalExample({ lesson, question, onOpenQuestion }: Pick<GuideProps, 
   question: Cs408HandoutQuestion;
 }) {
   const transfer = lesson.techniques[0];
+  const [open, setOpen] = useState(false);
 
   return (
     <section className={panel} aria-label="原题示范">
@@ -53,18 +55,20 @@ function OriginalExample({ lesson, question, onOpenQuestion }: Pick<GuideProps, 
       <p className={muted}>{handoutQuestionLabel(question)}</p>
       <ReviewBlocks blocks={lesson.prompt} />
       {lesson.sourceQuestion?.excerpt && <p className={muted}>题面节选，完整条件与附图见原题。</p>}
-      <details className="mt-3 border-t border-[var(--mh-line)] pt-3">
+      <details className="mt-3 border-t border-[var(--mh-line)] pt-3" onToggle={e => setOpen(e.currentTarget.open)}>
         <summary className={summary}>{question.item.kind === "mcq" ? "展开判断过程" : "展开分步推演"}</summary>
-        <div className="mt-3 space-y-3">
-          <p className="text-sm">{lesson.recognition}</p>
-          <WorkedSteps lesson={lesson} />
-          {transfer && (
-            <div className="rounded-lg bg-[var(--mh-surface)] p-3">
-              <h4 className="text-sm font-semibold">条件变了怎么办</h4>
-              <ReviewBlocks blocks={transfer.content} />
-            </div>
-          )}
-        </div>
+        {open && (
+          <div className="mt-3 space-y-3">
+            <p className="text-sm">{lesson.recognition}</p>
+            <WorkedSteps lesson={lesson} />
+            {transfer && (
+              <div className="rounded-lg bg-[var(--mh-surface)] p-3">
+                <h4 className="text-sm font-semibold">条件变了怎么办</h4>
+                <ReviewBlocks blocks={transfer.content} />
+              </div>
+            )}
+          </div>
+        )}
       </details>
       <div className="mt-3"><QuestionLink question={question} onOpenQuestion={onOpenQuestion} /></div>
     </section>
@@ -96,24 +100,26 @@ function BoundaryCheck({ check }: { check: ReviewLesson["selfCheck"] }) {
 }
 
 function FoundationExample({ lesson }: { lesson: ReviewLesson }) {
+  const [open, setOpen] = useState(false);
   return (
     <section className={panel} aria-label="基础算例">
       <h3 className="mb-2 text-base font-bold">基础算例</h3>
       <ReviewBlocks blocks={lesson.prompt} />
-      <details className="mt-3">
+      <details className="mt-3" onToggle={e => setOpen(e.currentTarget.open)}>
         <summary className={summary}>展开算例推演</summary>
-        <div className="mt-3"><WorkedSteps lesson={lesson} /></div>
+        {open && <div className="mt-3"><WorkedSteps lesson={lesson} /></div>}
       </details>
     </section>
   );
 }
 
 function BigMethodReferences({ questions, onOpenQuestion }: Pick<GuideProps, "questions" | "onOpenQuestion">) {
-  const [guide, setGuide] = useState<BigGuide | null>(null);
+  const [guide, setGuide] = useState<BigGuide | null>(() => getCachedCs408BigGuide());
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    if (guide) return;
     let live = true;
     loadCs408BigGuide().then(data => {
       if (live) setGuide(data);
@@ -121,7 +127,7 @@ function BigMethodReferences({ questions, onOpenQuestion }: Pick<GuideProps, "qu
       if (live) setFailed(true);
     });
     return () => { live = false; };
-  }, [retry]);
+  }, [guide, retry]);
 
   if (failed) return (
     <p className={cn(muted, "flex flex-wrap items-center gap-2")} role="status">
@@ -172,7 +178,7 @@ function BigMethodReferences({ questions, onOpenQuestion }: Pick<GuideProps, "qu
 }
 
 export function Cs408HandoutGuide({ kpId, kind, questions, onOpenQuestion }: GuideProps) {
-  const dsBigGuide = DS_BIG_SCENE_GUIDES[kpId];
+  const dsBigGuide = DS_BIG_SCENE_GUIDES[kpId] ?? CO_CPU_SCENE_GUIDES[kpId];
   const review = CS408_KNOWLEDGE_REVIEWS[kpId];
   if (!dsBigGuide && !review) return <p className={muted}>本场景暂无讲解。</p>;
   const foundation = review?.routes.find(route => route.id === "method")?.lessons[0];

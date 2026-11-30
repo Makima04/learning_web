@@ -39,6 +39,11 @@ export const NAV_SECTIONS: NavSection[] = [
     match: (p) => p === "/cs408-handouts" || p.startsWith("/cs408-handouts/"),
   },
   {
+    id: "/cs408-cards",
+    root: "/cs408-cards",
+    match: (p) => p === "/cs408-cards" || p.startsWith("/cs408-cards/"),
+  },
+  {
     id: "/kg/exams",
     root: "/kg/exams",
     navRoot: "/cs408-handouts",
@@ -85,13 +90,27 @@ const STORAGE_KEY = "ew.nav.memory.v1";
 
 type MemoryMap = Record<string, string>;
 
+let cachedRaw: string | null = null;
+let cachedMap: MemoryMap = {};
+
 function load(): MemoryMap {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      cachedRaw = null;
+      cachedMap = {};
+      return cachedMap;
+    }
+    if (raw === cachedRaw) return cachedMap;
     const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") return {};
-    return parsed as MemoryMap;
+    if (!parsed || typeof parsed !== "object") {
+      cachedRaw = raw;
+      cachedMap = {};
+      return cachedMap;
+    }
+    cachedRaw = raw;
+    cachedMap = parsed as MemoryMap;
+    return cachedMap;
   } catch {
     return {};
   }
@@ -99,7 +118,10 @@ function load(): MemoryMap {
 
 function save(map: MemoryMap) {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    const raw = JSON.stringify(map);
+    cachedRaw = raw;
+    cachedMap = map;
+    sessionStorage.setItem(STORAGE_KEY, raw);
   } catch {
     /* ignore quota */
   }

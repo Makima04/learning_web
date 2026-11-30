@@ -93,7 +93,7 @@ interface StudyState {
   sessionTotal: number;
   passageSkipped: number;
   passageReader: PassageReader | null;
-  reciteOrigin: { paperIdx: number; type: string } | null;
+  reciteOrigin: { paperIdx: number; type: string; variant?: "en1" | "en2" } | null;
 
   snapshot: () => {
     due: number;
@@ -129,7 +129,7 @@ interface StudyState {
   startNewListReview: () => boolean;
   startPassage: (
     words: PassageWord[],
-    origin?: { paperIdx: number; type: string } | null
+    origin?: { paperIdx: number; type: string; variant?: "en1" | "en2" } | null
   ) => boolean;
   /**
    * 真题模块入口：优先学未学词 → 到期复习本篇词 → 否则词表浏览。
@@ -137,17 +137,17 @@ interface StudyState {
    */
   openPassageSection: (
     words: PassageWord[],
-    origin?: { paperIdx: number; type: string } | null
+    origin?: { paperIdx: number; type: string; variant?: "en1" | "en2" } | null
   ) => PassageOpenKind;
   /** 只复习本篇中到期的词（无到期则 false） */
   startPassageReview: (
     words: PassageWord[],
-    origin?: { paperIdx: number; type: string } | null
+    origin?: { paperIdx: number; type: string; variant?: "en1" | "en2" } | null
   ) => boolean;
   /** 本篇词表回顾（组结算同款列表，不进入答题） */
   browsePassageWords: (
     words: PassageWord[],
-    origin?: { paperIdx: number; type: string } | null
+    origin?: { paperIdx: number; type: string; variant?: "en1" | "en2" } | null
   ) => void;
   advanceToNextGroup: () => void;
   currentItem: () => QueueItem | null;

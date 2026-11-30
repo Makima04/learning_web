@@ -47,13 +47,23 @@ export interface BigGuide {
   };
 }
 
+let cached: BigGuide | null = null;
 let pending: Promise<BigGuide> | undefined;
 
+export function getCachedCs408BigGuide(): BigGuide | null {
+  return cached;
+}
+
 export function loadCs408BigGuide(): Promise<BigGuide> {
-  pending ??= fetch(`/cs408/big-guide.json?v=${CS408_DATA_VER}`, { cache: "no-cache" })
+  if (cached) return Promise.resolve(cached);
+  pending ??= fetch(`/cs408/big-guide.json?v=${CS408_DATA_VER}`)
     .then(response => {
       if (!response.ok) throw new Error(`加载失败 (${response.status})`);
       return response.json() as Promise<BigGuide>;
+    })
+    .then(data => {
+      cached = data;
+      return data;
     })
     .catch((error: unknown) => {
       pending = undefined;

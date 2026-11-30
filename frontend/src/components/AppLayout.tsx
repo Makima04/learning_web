@@ -8,6 +8,7 @@ import {
   ChevronRight,
   FileText,
   Languages,
+  Layers,
   LayoutDashboard,
   LayoutGrid,
   Leaf,
@@ -48,6 +49,7 @@ const NAV: NavItem[] = [
   { to: "/review-priority", label: "复习性价比", icon: Target, tile: "bg-app-orange text-white" },
   { to: "/math-handouts", label: "数学手稿", icon: BookMarked, tile: "bg-app-teal text-white" },
   { to: "/cs408-handouts", label: "408手稿", icon: BookMarked, tile: "bg-app-blue text-white" },
+  { to: "/cs408-cards", label: "408知识卡片", icon: Layers, tile: "bg-app-purple text-white" },
   { to: "/journal", label: "学习日志", icon: NotebookPen, tile: "bg-app-green text-white" },
   { to: "/papers", label: "真题阅读", icon: FileText, tile: "bg-app-orange text-white" },
   { to: "/papers-recite", label: "真题记词", icon: LibraryBig, tile: "bg-app-yellow text-[#725d42]" },
@@ -124,13 +126,10 @@ export function AppLayout() {
   const [mobileNavCollapsed, setMobileNavCollapsed] = useState(false);
   const mobileNavScroll = useHideOnScrollDown(location.pathname, "(max-width: 767px)");
   const mobileNavHidden = mobileNavCollapsed || mobileNavScroll.hidden;
-  // 路径变化时 bump，让 NavLink 的 to 读到最新 session 记忆
-  const [memTick, setMemTick] = useState(0);
   const ThemeIcon = mode === "dark" ? Moon : mode === "light" ? Sun : Monitor;
 
   useEffect(() => {
     rememberNavPath(location.pathname, location.search);
-    setMemTick((n) => n + 1);
   }, [location.pathname, location.search]);
 
   // 换页复位滚动位置：文档是滚动容器（侧栏/顶栏走 sticky），SPA 换路由不会自动回顶，
@@ -160,8 +159,6 @@ export function AppLayout() {
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.search, location.hash, location.state, navigationType]);
 
-  // memTick：确保记忆更新后重新计算 href
-  void memTick;
   const navItems = NAV;
   // 手机底栏保留两排：超过十项时改六列，不增加底栏高度或遮挡正文。
   const mobileNavItems = navItems.filter((item) => item.mobile !== false);

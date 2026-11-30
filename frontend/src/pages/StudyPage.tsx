@@ -269,7 +269,12 @@ export function StudyPage() {
         }}
         onPassageContinue={() => {
           resetSession();
-          navigate(papersRecitePathFromPaperIdx(reciteOrigin?.paperIdx));
+          navigate(
+            papersRecitePathFromPaperIdx(
+              reciteOrigin?.paperIdx,
+              reciteOrigin?.variant
+            )
+          );
         }}
         canLearn={snapshot().canLearn}
         canReview={snapshot().canReview}

@@ -9,6 +9,7 @@ import { CS408_KNOWLEDGE_REVIEWS } from "@/data/kg/cs408TextbookReview";
 import { syncAccountData } from "@/lib/accountSync";
 import { dayKey } from "@/lib/day";
 import { isDueOnOrBefore } from "@/lib/journal";
+import { loadCs408BigGuide } from "@/lib/kg/cs408BigGuide";
 import { cs408Evidence } from "@/lib/kg/cs408Diagnostic";
 import {
   buildCs408KindQuestions,
@@ -146,6 +147,12 @@ export function Cs408HandoutsPage() {
   const guideKind = isDsBigChapter || (linkedSceneQuestions.length > 0 && linkedSceneQuestions.every(q => q.item.kind === "big")) ? "big" : "mcq";
   const kind = requestedKind ?? readKind(linkedQuestion?.item.kind) ?? guideKind;
   const kindQuestions = useMemo(() => questions ? buildCs408KindQuestions(questions, kind) : null, [questions, kind]);
+
+  useEffect(() => {
+    if (kind === "big") {
+      void loadCs408BigGuide().catch(() => {});
+    }
+  }, [kind]);
 
   if (isDsBigChapter && kind === "mcq") {
     return <Navigate to={bookIndexHref("ds", "mcq")} replace />;
@@ -484,10 +491,12 @@ function HandoutReader({ chapter, questions, progress, kind, knowledgeSection }:
     if (page.q) params.set("q", page.q);
     setSearch(params, { replace: true, state: { preserveScroll: true } });
     if (page.scene !== scene.id && mobileSettings.current) mobileSettings.current.open = false;
-    stage.current?.focus({ preventScroll: true });
-    if ((stage.current?.getBoundingClientRect().top ?? 0) < 72) {
-      stage.current?.scrollIntoView({ block: "start" });
-    }
+    window.requestAnimationFrame(() => {
+      stage.current?.focus({ preventScroll: true });
+      if ((stage.current?.getBoundingClientRect().top ?? 0) < 72) {
+        stage.current?.scrollIntoView({ block: "start" });
+      }
+    });
   }
 
   function flipSteps() {

@@ -1,4 +1,5 @@
 import { CS408_BOOKS } from "@/data/kg/cs408";
+import { CO_CPU_KPS, resolveCoCpuScene } from "@/data/kg/cs408CpuTaxonomy";
 import {
   DS_BIG_CHAPTERS,
   dsBigChapterForScene,
@@ -36,7 +37,12 @@ export interface Cs408HandoutChapter extends KgModule {
 }
 
 export const CS408_HANDOUT_CHAPTERS: Cs408HandoutChapter[] = CS408_BOOKS.flatMap(book =>
-  book.modules.map(module => ({ ...module, bookId: book.id, bookName: book.name }))
+  book.modules.map(module => ({
+    ...module,
+    kps: module.id === "co-cpu" ? [...CO_CPU_KPS] : module.kps,
+    bookId: book.id,
+    bookName: book.name,
+  }))
 );
 
 export function chaptersForBookKind(bookId: BookId, kind: ExamKind): readonly Cs408HandoutChapter[] {
@@ -89,10 +95,14 @@ export function buildCs408KindQuestions(allQuestions: QuestionsByScene, kind: Ex
   for (const [sceneId, items] of allQuestions) {
     const matched = items.filter(q => q.item.kind === kind);
     if (kind !== "big") {
-      byScene.set(sceneId, matched);
+      for (const q of matched) {
+        const target = resolveCoCpuScene(q, sceneId);
+        const bucket = byScene.get(target) ?? [];
+        bucket.push(q);
+        byScene.set(target, bucket);
+      }
       continue;
     }
-    const nonDs: Cs408HandoutQuestion[] = [];
     for (const q of matched) {
       if (isDsBigQuestion(q)) {
         if (dsBigSeen.has(q.id)) continue;
@@ -105,10 +115,12 @@ export function buildCs408KindQuestions(allQuestions: QuestionsByScene, kind: Ex
         bucket.push(q);
         byScene.set(targetScene, bucket);
       } else {
-        nonDs.push(q);
+        const target = resolveCoCpuScene(q, sceneId);
+        const bucket = byScene.get(target) ?? [];
+        bucket.push(q);
+        byScene.set(target, bucket);
       }
     }
-    if (nonDs.length > 0) byScene.set(sceneId, nonDs);
   }
 
   if (kind === "big") {
@@ -136,13 +148,17 @@ export function resolveCs408QuestionLocation(
       return { chapterId: chapter.id, chapterName: chapter.name, sceneId };
     }
   }
-  return { chapterId: fallbackChapter.id, chapterName: fallbackChapter.name, sceneId: fallbackSceneId };
+  return {
+    chapterId: fallbackChapter.id,
+    chapterName: fallbackChapter.name,
+    sceneId: resolveCoCpuScene(question, fallbackSceneId),
+  };
 }
 
 export function buildCs408HandoutQuestions(papers: ExamPaper[], wangdao: WangdaoItem[]): QuestionsByScene {
   const byScene = new Map<string, Cs408HandoutQuestion[]>();
   const byId = new Map<string, Cs408HandoutQuestion>();
-  const allowedScenes = new Set(CS408_HANDOUT_CHAPTERS.flatMap(chapter => chapter.kps.map(kp => kp.id)));
+  const allowedScenes = new Set(CS408_BOOKS.flatMap(book => book.modules.flatMap(m => m.kps.map(kp => kp.id))));
 
   function add(scene: string | null, question: Cs408HandoutQuestion) {
     byId.set(question.id, question);

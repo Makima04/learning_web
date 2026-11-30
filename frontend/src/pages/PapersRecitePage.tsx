@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { SECTION_TYPE_LABEL } from "@/lib/words";
 import { usePapersReady } from "@/lib/papersLoad";
 import {
+  collectReadingItemWords,
   getPaperByVariantYear,
   listYearsForVariant,
   normalizeVariant,
@@ -39,6 +40,13 @@ export function PapersRecitePage() {
     () => (papersReady && hasYear ? getPaperByVariantYear(variant, yearNum) : null),
     [hasYear, variant, yearNum, papersReady]
   );
+  const readingItemDeck = useMemo(
+    () =>
+      papersReady
+        ? collectReadingItemWords(variant)
+        : { words: [], yearCount: 0, itemCount: 0 },
+    [variant, papersReady]
+  );
 
   useEffect(() => {
     if (!papersReady) return;
@@ -53,7 +61,7 @@ export function PapersRecitePage() {
 
   function openSection(pIdx: number, type: string, words: PassageWord[]) {
     // 未学 → 学；全学完且有到期 → 只复习本篇；都无 → 词表
-    openPassageSection(words, { paperIdx: pIdx, type });
+    openPassageSection(words, { paperIdx: pIdx, type, variant });
     navigate("/study");
   }
 
@@ -160,6 +168,14 @@ export function PapersRecitePage() {
     );
   }
 
+  const readingItemSummary = summarizePassageWords(readingItemDeck.words, cards);
+  const readingItemHint =
+    readingItemSummary.kind === "learn"
+      ? `待学 ${readingItemSummary.unlearned}`
+      : readingItemSummary.kind === "review"
+        ? `待复习 ${readingItemSummary.due}`
+        : "可查词表";
+
   return (
     <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-4">
       <div className="flex gap-2">
@@ -177,6 +193,42 @@ export function PapersRecitePage() {
       <p className="text-sm text-muted-foreground">
         选择年份 → 题型：先学未学词；学完后点进可只复习本篇到期词；都完成后可查看词表。
       </p>
+      {readingItemDeck.words.length > 0 && (
+        <Card
+          className="cursor-pointer border-primary/40 bg-primary/5 hover:bg-primary/10 transition-colors"
+          onClick={() =>
+            openSection(-1, "reading_a_items", readingItemDeck.words)
+          }
+        >
+          <CardContent className="p-4 flex items-center gap-3">
+            <span className="text-xs font-medium rounded bg-primary/15 text-primary px-2 py-1 shrink-0">
+              阅读A
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="font-medium">
+                全部阅读题目词（题干 + 选项）
+              </div>
+              <div className="text-sm text-muted-foreground">
+                命中 <b>{readingItemSummary.total}</b> 词 · 已背{" "}
+                <b>{readingItemSummary.learned}</b>
+                {" · "}
+                <span
+                  className={
+                    readingItemSummary.kind === "list"
+                      ? "text-muted-foreground"
+                      : "text-primary"
+                  }
+                >
+                  {readingItemHint}
+                </span>
+                {" · "}
+                覆盖 {readingItemDeck.yearCount} 年 {readingItemDeck.itemCount} 题 · 按高频排序
+              </div>
+            </div>
+            <span className="text-muted-foreground">›</span>
+          </CardContent>
+        </Card>
+      )}
       <div className="space-y-2">
         {yearList.length === 0 && (
           <p className="text-muted-foreground">暂无真题数据。</p>

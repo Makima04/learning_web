@@ -1067,6 +1067,20 @@ fn merge_new_words(words: &mut Vec<Value>, extra: Vec<Value>) {
     }));
 }
 
+/// 仅匹配题干和选项中命中的词，例句取自题干/选项原句。
+fn item_words(
+    items: &[Value],
+    lookup: &HashMap<String, Vec<String>>,
+    word_map: &HashMap<String, &Word>,
+    case_seen: &HashSet<String>,
+) -> Vec<Value> {
+    let extra_text = items_corpus(items);
+    if extra_text.is_empty() {
+        return Vec::new();
+    }
+    match_passage(&extra_text, lookup, word_map, case_seen)
+}
+
 /// 记词词表 = 正文命中，再加上题干和选项里正文没有的词。
 fn words_with_items(
     body: &str,
@@ -1076,12 +1090,9 @@ fn words_with_items(
     case_seen: &HashSet<String>,
 ) -> Vec<Value> {
     let mut words = match_passage(body, lookup, word_map, case_seen);
-    let extra_text = items_corpus(items);
-    if !extra_text.is_empty() {
-        merge_new_words(
-            &mut words,
-            match_passage(&extra_text, lookup, word_map, case_seen),
-        );
+    let extra = item_words(items, lookup, word_map, case_seen);
+    if !extra.is_empty() {
+        merge_new_words(&mut words, extra);
     }
     words
 }
@@ -1194,7 +1205,13 @@ fn match_paper(
                         .zip(numbers.iter().max())
                         .map(|(start, end)| answers_between(&answers, *start, *end))
                         .unwrap_or_default();
-                    passages.push(json!({"label":passage["label"], "body":passage["body"], "words":words_with_items(passage["body"].as_str().unwrap_or_default(), &items, lookup, word_map, case_seen), "itemCount":items.len(), "items":items, "answers":passage_answers}));
+                    let body = passage["body"].as_str().unwrap_or_default();
+                    let q_words = item_words(&items, lookup, word_map, case_seen);
+                    let mut words = match_passage(body, lookup, word_map, case_seen);
+                    if !q_words.is_empty() {
+                        merge_new_words(&mut words, q_words.clone());
+                    }
+                    passages.push(json!({"label":passage["label"], "body":passage["body"], "words":words, "itemWords":q_words, "itemCount":items.len(), "items":items, "answers":passage_answers}));
                 }
             }
             "reading_b" => {
@@ -1747,6 +1764,72 @@ mod fill_cloze_tests {
             .collect();
         assert!(cloze_en.contains(&"displayed"));
         assert_eq!(cloze_en.iter().filter(|en| **en == "indeed").count(), 0);
+    }
+
+    #[test]
+    fn reading_a_item_words_only_contains_question_and_option_words() {
+        let words = vec![
+            Word {
+                index: 1,
+                english: "weather".into(),
+                senses: vec![Sense {
+                    pos: "n".into(),
+                    cn: "天气".into(),
+                }],
+            },
+            Word {
+                index: 2,
+                english: "forecast".into(),
+                senses: vec![Sense {
+                    pos: "v".into(),
+                    cn: "预报".into(),
+                }],
+            },
+            Word {
+                index: 3,
+                english: "glacier".into(),
+                senses: vec![Sense {
+                    pos: "n".into(),
+                    cn: "冰川".into(),
+                }],
+            },
+        ];
+        let lookup = build_lookup(&words);
+        let word_map = words
+            .iter()
+            .map(|word| (word.english.to_lowercase(), word))
+            .collect::<HashMap<_, _>>();
+        let data = json!({
+            "year": 2024,
+            "variant": "en1",
+            "sections": [{
+                "type": "reading_a",
+                "title": "Reading A",
+                "passages": [{
+                    "label": "Text 1",
+                    "body": "The glacier melted while the weather stayed cold.",
+                    "items": [{
+                        "n": 21,
+                        "stem": "The author mentions the weather to",
+                        "options": {"A": "forecast a policy shift", "B": "deny changes"}
+                    }]
+                }]
+            }]
+        });
+        let out = match_paper(&data, Path::new("papers/2024.json"), &lookup, &word_map, &HashSet::new());
+        let passage = &out["sections"][0]["passages"][0];
+        let q_words = passage["itemWords"].as_array().unwrap();
+        let q_en: Vec<&str> = q_words
+            .iter()
+            .filter_map(|word| word["english"].as_str())
+            .collect();
+        assert!(q_en.contains(&"weather"), "{q_en:?}");
+        assert!(q_en.contains(&"forecast"), "{q_en:?}");
+        assert!(!q_en.contains(&"glacier"), "正文独有词不应进 itemWords: {q_en:?}");
+        let weather = q_words.iter().find(|word| word["english"] == "weather").unwrap();
+        let sentence = weather["sentences"][0].as_str().unwrap();
+        assert!(sentence.contains("The author mentions the weather"), "{sentence}");
+        assert!(!sentence.contains("glacier"), "{sentence}");
     }
 }
 

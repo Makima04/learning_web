@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { ExplanationDiagram, parseDiagramSpec, type DiagramSpec } from "@/components/ExplanationDiagram";
 import { cn } from "@/lib/utils";
 
 /**
@@ -186,7 +187,8 @@ export function parseExplanationSegments(text: string): Segment[] {
 
 export type ExplanationBlock =
   | { kind: "prose"; text: string }
-  | { kind: "code"; code: string };
+  | { kind: "code"; code: string }
+  | { kind: "diagram"; spec: DiagramSpec };
 
 const CODE_START_RE =
   /^\s*(?:#include\b|typedef\b|struct\b|enum\b|const\s+\w+|(?:static\s+)?(?:int|void|bool|char|float|double|unsigned|long|short|ElemType|Status|LNode|LinkList|BiTree|BiTNode|MGraph|ALGraph|SqList|SqBiTree|NODE|semaphore)\s+\*?\w+\s*[(=;[]|(?:int|void|bool|char)\s+\w+\s*\()/;
@@ -213,6 +215,7 @@ export function splitExplanationBlocks(text: string): ExplanationBlock[] {
   let proseBuf: string[] = [];
   let codeBuf: string[] = [];
   let inFence = false;
+  let fenceLang = "";
   let inCode = false;
 
   const flushProse = () => {
@@ -223,9 +226,23 @@ export function splitExplanationBlocks(text: string): ExplanationBlock[] {
   const flushCode = () => {
     while (codeBuf.length && !codeBuf[0].trim()) codeBuf.shift();
     while (codeBuf.length && !codeBuf[codeBuf.length - 1].trim()) codeBuf.pop();
-    if (codeBuf.length) blocks.push({ kind: "code", code: codeBuf.join("\n") });
+    if (codeBuf.length) {
+      const raw = codeBuf.join("\n");
+      if (fenceLang === "diagram" || fenceLang === "graph") {
+        const spec = parseDiagramSpec(raw);
+        if (spec) {
+          blocks.push({ kind: "diagram", spec });
+          codeBuf = [];
+          inCode = false;
+          fenceLang = "";
+          return;
+        }
+      }
+      blocks.push({ kind: "code", code: raw });
+    }
     codeBuf = [];
     inCode = false;
+    fenceLang = "";
   };
 
   for (let i = 0; i < lines.length; i++) {
@@ -240,6 +257,7 @@ export function splitExplanationBlocks(text: string): ExplanationBlock[] {
         if (inCode) flushCode();
         flushProse();
         inFence = true;
+        fenceLang = trimmed.slice(3).trim().toLowerCase();
       }
       continue;
     }
@@ -320,7 +338,9 @@ export function FormattedExplanation({ text, className }: { text: string; classN
   return (
     <div className={cn("space-y-2.5", className)}>
       {blocks.map((block, index) =>
-        block.kind === "code" ? (
+        block.kind === "diagram" ? (
+          <ExplanationDiagram key={index} spec={block.spec} />
+        ) : block.kind === "code" ? (
           <pre
             key={index}
             className="overflow-x-auto rounded-lg border border-border/70 bg-muted/60 px-3.5 py-2.5 font-mono text-[13px] leading-6 text-foreground"

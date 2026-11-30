@@ -47,6 +47,7 @@ const MathRoutePage = lazy(() => import("@/pages/MathRoutePage").then((m) => ({ 
 const MathHandoutsPage = lazy(() => import("@/pages/MathHandoutsPage").then((m) => ({ default: m.MathHandoutsPage })));
 const MathHandoutDetailPage = lazy(() => import("@/pages/MathHandoutDetailPage").then((m) => ({ default: m.MathHandoutDetailPage })));
 const Cs408HandoutsPage = lazy(() => import("@/pages/Cs408HandoutsPage").then((m) => ({ default: m.Cs408HandoutsPage })));
+const Cs408CardsPage = lazy(() => import("@/pages/Cs408CardsPage").then((m) => ({ default: m.Cs408CardsPage })));
 const LegacyMathReviewRedirect = lazy(() =>
   import("@/pages/ReviewPriorityPage").then((m) => ({ default: m.LegacyMathReviewRedirect }))
 );
@@ -124,6 +125,8 @@ export default function App() {
             <Route path="math-handouts/:slug" element={<MathHandoutDetailPage />} />
             <Route path="cs408-handouts" element={<Cs408HandoutsPage />} />
             <Route path="cs408-handouts/:chapterId" element={<Cs408HandoutsPage />} />
+            <Route path="cs408-cards" element={<Cs408CardsPage />} />
+            <Route path="cs408-cards/:deckId" element={<Cs408CardsPage />} />
             <Route path="kg/math/review-priority" element={<LegacyMathReviewRedirect />} />
             <Route path="kg/exams" element={<KgExamsPage />} />
             <Route path="kg/exams/mistakes" element={<Cs408MistakesPage />} />

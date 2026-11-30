@@ -22,7 +22,7 @@ function resolveVersion(): string {
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
   } catch {
-    return process.env.npm_package_version ? `v${process.env.npm_package_version}` : "v0.1.6-rc4";
+    return process.env.npm_package_version ? `v${process.env.npm_package_version}` : "v0.1.6-rc5";
   }
 }
 
@@ -53,7 +53,7 @@ function swPlugin(): Plugin {
       // js 入口是 chunk 而非 asset，两种都要收
       const assets = Object.values(bundle)
         .map((f) => f.fileName)
-        .filter((n) => /\.(js|css)$/.test(n) && n !== "sw.js");
+        .filter((n) => (/\.(js|css)$/.test(n) || /KaTeX_.*\.woff2$/.test(n)) && n !== "sw.js");
       const precache = JSON.stringify(["/", "/data.js", "/wordinfo.js", ...assets]);
       this.emitFile({
         type: "asset",
