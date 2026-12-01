@@ -1,5 +1,6 @@
 import { CS408_BOOKS } from "@/data/kg/cs408";
 import { CO_CPU_KPS, resolveCoCpuScene } from "@/data/kg/cs408CpuTaxonomy";
+import { CO_IO_KPS, resolveCoIoScene } from "@/data/kg/cs408IoTaxonomy";
 import {
   DS_BIG_CHAPTERS,
   dsBigChapterForScene,
@@ -39,7 +40,7 @@ export interface Cs408HandoutChapter extends KgModule {
 export const CS408_HANDOUT_CHAPTERS: Cs408HandoutChapter[] = CS408_BOOKS.flatMap(book =>
   book.modules.map(module => ({
     ...module,
-    kps: module.id === "co-cpu" ? [...CO_CPU_KPS] : module.kps,
+    kps: module.id === "co-cpu" ? [...CO_CPU_KPS] : module.id === "co-io" ? [...CO_IO_KPS] : module.kps,
     bookId: book.id,
     bookName: book.name,
   }))
@@ -96,7 +97,7 @@ export function buildCs408KindQuestions(allQuestions: QuestionsByScene, kind: Ex
     const matched = items.filter(q => q.item.kind === kind);
     if (kind !== "big") {
       for (const q of matched) {
-        const target = resolveCoCpuScene(q, sceneId);
+        const target = resolveCoIoScene(q, resolveCoCpuScene(q, sceneId));
         const bucket = byScene.get(target) ?? [];
         bucket.push(q);
         byScene.set(target, bucket);
@@ -115,7 +116,7 @@ export function buildCs408KindQuestions(allQuestions: QuestionsByScene, kind: Ex
         bucket.push(q);
         byScene.set(targetScene, bucket);
       } else {
-        const target = resolveCoCpuScene(q, sceneId);
+        const target = resolveCoIoScene(q, resolveCoCpuScene(q, sceneId));
         const bucket = byScene.get(target) ?? [];
         bucket.push(q);
         byScene.set(target, bucket);
@@ -151,7 +152,7 @@ export function resolveCs408QuestionLocation(
   return {
     chapterId: fallbackChapter.id,
     chapterName: fallbackChapter.name,
-    sceneId: resolveCoCpuScene(question, fallbackSceneId),
+    sceneId: resolveCoIoScene(question, resolveCoCpuScene(question, fallbackSceneId)),
   };
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { ReviewBlocks } from "@/components/ReviewBlocks";
 import { CO_CPU_SCENE_GUIDES } from "@/data/kg/cs408CpuTaxonomy";
+import { CO_IO_SCENE_GUIDES } from "@/data/kg/cs408IoTaxonomy";
 import { DS_BIG_SCENE_GUIDES } from "@/data/kg/cs408DsBigTaxonomy";
 import { CS408_HANDOUT_METHODS } from "@/data/kg/cs408HandoutMethods";
 import { CS408_KNOWLEDGE_REVIEWS } from "@/data/kg/cs408TextbookReview";
@@ -178,7 +179,7 @@ function BigMethodReferences({ questions, onOpenQuestion }: Pick<GuideProps, "qu
 }
 
 export function Cs408HandoutGuide({ kpId, kind, questions, onOpenQuestion }: GuideProps) {
-  const dsBigGuide = DS_BIG_SCENE_GUIDES[kpId] ?? CO_CPU_SCENE_GUIDES[kpId];
+  const dsBigGuide = DS_BIG_SCENE_GUIDES[kpId] ?? CO_CPU_SCENE_GUIDES[kpId] ?? CO_IO_SCENE_GUIDES[kpId];
   const review = CS408_KNOWLEDGE_REVIEWS[kpId];
   if (!dsBigGuide && !review) return <p className={muted}>本场景暂无讲解。</p>;
   const foundation = review?.routes.find(route => route.id === "method")?.lessons[0];
