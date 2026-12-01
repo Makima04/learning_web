@@ -2,6 +2,14 @@ import { CS408_BOOKS } from "@/data/kg/cs408";
 import { CO_CPU_KPS, resolveCoCpuScene } from "@/data/kg/cs408CpuTaxonomy";
 import { CO_IO_KPS, resolveCoIoScene } from "@/data/kg/cs408IoTaxonomy";
 import {
+  CN_DLL_KPS, CN_NET_KPS, CN_TRANS_KPS,
+  CO_DATA_KPS, CO_ISA_KPS, CO_MEM_KPS,
+  DS_GRAPH_KPS, DS_TREE_KPS, resolveCnCoDsScene,
+} from "@/data/kg/cs408CnCoDsTaxonomy";
+import {
+  OS_FILE_KPS, OS_INTRO_KPS, OS_IO_KPS, OS_MEM_KPS, OS_PROCESS_KPS, resolveOsScene,
+} from "@/data/kg/cs408OsTaxonomy";
+import {
   DS_BIG_CHAPTERS,
   dsBigChapterForScene,
   dsBigWangdaoMeta,
@@ -20,7 +28,7 @@ import {
   type ExamPaper,
 } from "@/lib/kg/exams408";
 import { syncExamAttemptToJournal } from "@/lib/kg/examJournal";
-import { type BookId, type KgModule } from "@/lib/kg/types";
+import { type BookId, type KgModule, type KnowledgePoint } from "@/lib/kg/types";
 import { applyWangdaoPractice } from "@/lib/kg/wangdaoPractice";
 import { loadWangdao408, type WangdaoItem } from "@/lib/kg/wangdao408";
 import { useKgProgress } from "@/stores/kgProgress";
@@ -37,10 +45,32 @@ export interface Cs408HandoutChapter extends KgModule {
   group?: DsBigGroup;
 }
 
+const MODULE_KP_OVERRIDES: Readonly<Record<string, readonly KnowledgePoint[]>> = {
+  "co-cpu": CO_CPU_KPS,
+  "co-io": CO_IO_KPS,
+  "co-data": CO_DATA_KPS,
+  "co-mem": CO_MEM_KPS,
+  "co-isa": CO_ISA_KPS,
+  "os-intro": OS_INTRO_KPS,
+  "os-process": OS_PROCESS_KPS,
+  "os-mem": OS_MEM_KPS,
+  "os-file": OS_FILE_KPS,
+  "os-io": OS_IO_KPS,
+  "cn-dll": CN_DLL_KPS,
+  "cn-net": CN_NET_KPS,
+  "cn-trans": CN_TRANS_KPS,
+  "ds-tree": DS_TREE_KPS,
+  "ds-graph": DS_GRAPH_KPS,
+};
+
+function resolveHandoutScene(question: Cs408HandoutQuestion, defaultScene: string): string {
+  return resolveCnCoDsScene(question, resolveOsScene(question, resolveCoIoScene(question, resolveCoCpuScene(question, defaultScene))));
+}
+
 export const CS408_HANDOUT_CHAPTERS: Cs408HandoutChapter[] = CS408_BOOKS.flatMap(book =>
   book.modules.map(module => ({
     ...module,
-    kps: module.id === "co-cpu" ? [...CO_CPU_KPS] : module.id === "co-io" ? [...CO_IO_KPS] : module.kps,
+    kps: [...(MODULE_KP_OVERRIDES[module.id] ?? module.kps)],
     bookId: book.id,
     bookName: book.name,
   }))
@@ -97,7 +127,7 @@ export function buildCs408KindQuestions(allQuestions: QuestionsByScene, kind: Ex
     const matched = items.filter(q => q.item.kind === kind);
     if (kind !== "big") {
       for (const q of matched) {
-        const target = resolveCoIoScene(q, resolveCoCpuScene(q, sceneId));
+        const target = resolveHandoutScene(q, sceneId);
         const bucket = byScene.get(target) ?? [];
         bucket.push(q);
         byScene.set(target, bucket);
@@ -116,7 +146,7 @@ export function buildCs408KindQuestions(allQuestions: QuestionsByScene, kind: Ex
         bucket.push(q);
         byScene.set(targetScene, bucket);
       } else {
-        const target = resolveCoIoScene(q, resolveCoCpuScene(q, sceneId));
+        const target = resolveHandoutScene(q, sceneId);
         const bucket = byScene.get(target) ?? [];
         bucket.push(q);
         byScene.set(target, bucket);
@@ -152,7 +182,7 @@ export function resolveCs408QuestionLocation(
   return {
     chapterId: fallbackChapter.id,
     chapterName: fallbackChapter.name,
-    sceneId: resolveCoIoScene(question, resolveCoCpuScene(question, fallbackSceneId)),
+    sceneId: resolveHandoutScene(question, fallbackSceneId),
   };
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "english-web-frontend",
   "private": true,
-  "version": "0.1.6-rc6",
+  "version": "0.1.6-rc7",
   "type": "module",
   "scripts": {
     "predev": "node scripts/sync-english-data.mjs",
