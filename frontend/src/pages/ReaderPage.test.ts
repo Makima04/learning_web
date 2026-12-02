@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   abandonTransReq,
   anchorScrollDelta,
+  buildMcqTranslatePayload,
   invalidateTransReq,
   isCurrentTransReq,
+  parseMcqTranslation,
   readerTransAction,
   startTransReq,
   type TransReqGate,
@@ -136,5 +138,69 @@ describe("译句按钮 / 失败不进 transMap", () => {
     expect(readerTransAction(false, transMap[1] != null, transErr[1] != null)).toBe(
       "next"
     );
+  });
+});
+
+describe("已选选择题翻译打包与解析", () => {
+  it("阅读理解整题打包并按 Q / A–D 标签解析", () => {
+    const payload = buildMcqTranslatePayload({
+      n: 26,
+      stem: "Business-method patents have recently aroused concern because of",
+      options: {
+        A: "their limited value to businesses.",
+        B: "their connection with asset allocation.",
+        C: "the possible restriction on their granting.",
+        D: "the controversy over their authorization.",
+      },
+    });
+    expect(payload).toContain("Q: Business-method patents");
+    expect(payload).toContain("A: their limited value");
+    expect(payload).toContain("D: the controversy");
+
+    const parsed = parseMcqTranslation(
+      [
+        "Q：商业方法专利近来引起担忧，是因为",
+        "A. 它们对企业的价值有限。",
+        "B：它们与资产配置有关。",
+        "C、对其授予可能施加限制。",
+        "D) 对其授权存在争议。",
+      ].join("\n"),
+      ["A", "B", "C", "D"],
+      true
+    );
+    expect(parsed.stem).toBe("商业方法专利近来引起担忧，是因为");
+    expect(parsed.options.A).toBe("它们对企业的价值有限。");
+    expect(parsed.options.B).toBe("它们与资产配置有关。");
+    expect(parsed.options.C).toBe("对其授予可能施加限制。");
+    expect(parsed.options.D).toBe("对其授权存在争议。");
+    expect(parsed.raw).toBeUndefined();
+  });
+
+  it("完形填空无题干时仅打包选项，无标签时按行兜底", () => {
+    const payload = buildMcqTranslatePayload({
+      n: 1,
+      stem: "",
+      options: { A: "affected", B: "achieved", C: "extracted", D: "restored" },
+    });
+    expect(payload).not.toContain("Q:");
+    expect(payload.length).toBeGreaterThanOrEqual(12);
+
+    const parsed = parseMcqTranslation(
+      "影响\n实现\n提取\n恢复",
+      ["A", "B", "C", "D"],
+      false
+    );
+    expect(parsed.stem).toBeUndefined();
+    expect(parsed.options).toEqual({ A: "影响", B: "实现", C: "提取", D: "恢复" });
+  });
+
+  it("模型返回单段无结构译文时保留 raw 兜底不丢内容", () => {
+    const parsed = parseMcqTranslation(
+      "这道题问的是商业方法专利引起担忧的原因，各选项分别讨论价值、资产配置、授予限制与授权争议。",
+      ["A", "B", "C", "D"],
+      true
+    );
+    expect(parsed.raw).toContain("商业方法专利");
+    expect(Object.keys(parsed.options)).toHaveLength(0);
   });
 });

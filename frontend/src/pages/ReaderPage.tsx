@@ -10,7 +10,7 @@ import {
 } from "@/lib/passageReader";
 import { ensurePapersLoaded } from "@/lib/papersLoad";
 import { esc, cn } from "@/lib/utils";
-import { translate } from "@/lib/llm";
+import { isChineseTranslation, translate } from "@/lib/llm";
 import { speakEnglish } from "@/lib/tts";
 import { useTrans } from "@/stores/trans";
 import { Button } from "@/components/ui/button";
@@ -141,6 +141,94 @@ function cleanOptionText(s: string): string {
     .trim();
 }
 
+export interface McqTranslation {
+  stem?: string;
+  options: Record<string, string>;
+  /** 模型未按行输出标签时的整段兜底译文 */
+  raw?: string;
+}
+
+/**
+ * 把一道选择题（题干 + 选项）打包为多行文本，单次请求 /api/translate 即可复用全局缓存、
+ * 避免短选项被 12 字符下限拦截或触发限流，同时让模型结合题干语境翻译半句选项。
+ */
+export function buildMcqTranslatePayload(item: PassageItem): string {
+  const lines: string[] = [];
+  const stem = cleanOptionText(item.stem || "");
+  if (stem) lines.push(`Q: ${stem}`);
+  for (const [k, v] of Object.entries(item.options || {})) {
+    const text = cleanOptionText(v);
+    if (text) lines.push(`${k.toUpperCase()}: ${text}`);
+  }
+  return lines.join("\n");
+}
+
+/** 解析整题译文为题干 + 各选项译文；容忍全角冒号/点号/括号及无标签按行兜底 */
+export function parseMcqTranslation(
+  zh: string,
+  optionKeys: string[],
+  hasStem: boolean
+): McqTranslation {
+  const keys = optionKeys.map((k) => k.toUpperCase());
+  const keySet = new Set(keys);
+  const lines = String(zh || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  let stem: string | undefined;
+  const options: Record<string, string> = {};
+  let lastTarget: { kind: "stem" } | { kind: "opt"; key: string } | null = null;
+
+  for (const line of lines) {
+    const qMatch = line.match(/^(?:Q|题目|题干)\s*[:：.．、)\）]\s*(.*)$/i);
+    if (qMatch && hasStem) {
+      const val = qMatch[1].trim();
+      stem = stem ? `${stem} ${val}` : val;
+      lastTarget = { kind: "stem" };
+      continue;
+    }
+    const optMatch = line.match(/^([A-G])\s*[:：.．、)\）]\s*(.*)$/i);
+    if (optMatch) {
+      const key = optMatch[1].toUpperCase();
+      if (keySet.has(key)) {
+        const val = optMatch[2].trim();
+        options[key] = options[key] ? `${options[key]} ${val}` : val;
+        lastTarget = { kind: "opt", key };
+        continue;
+      }
+    }
+    if (lastTarget) {
+      if (lastTarget.kind === "stem") {
+        stem = stem ? `${stem} ${line}` : line;
+      } else {
+        options[lastTarget.key] = options[lastTarget.key]
+          ? `${options[lastTarget.key]} ${line}`
+          : line;
+      }
+    }
+  }
+
+  const parsedOptCount = Object.keys(options).length;
+  if (parsedOptCount === 0 && !stem) {
+    if (hasStem && lines.length === keys.length + 1) {
+      stem = lines[0];
+      keys.forEach((k, i) => {
+        options[k] = lines[i + 1];
+      });
+    } else if (!hasStem && lines.length === keys.length) {
+      keys.forEach((k, i) => {
+        options[k] = lines[i];
+      });
+    } else if (zh.trim()) {
+      return { options: {}, raw: zh.trim() };
+    }
+  }
+
+  return { stem, options };
+}
+
 /** 译句请求世代：换句 / 新请求递增，stale 的 then/finally 不得写译文或清旗 */
 export type TransReqGate = { latest: number };
 
@@ -239,6 +327,9 @@ export function ReaderPage() {
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
   const [showAllAnswers, setShowAllAnswers] = useState(false);
+  const [mcqTrans, setMcqTrans] = useState<Record<number, McqTranslation>>({});
+  const [mcqTransLoading, setMcqTransLoading] = useState<Record<number, boolean>>({});
+  const [mcqTransErr, setMcqTransErr] = useState<Record<number, string>>({});
   const [pop, setPop] = useState<{
     word: string;
     x: number;
@@ -252,6 +343,10 @@ export function ReaderPage() {
   const transMapRef = useRef(transMap);
   transMapRef.current = transMap;
   const transReqGateRef = useRef<TransReqGate>({ latest: 0 });
+  const mcqEpochRef = useRef(0);
+  const mcqInFlightRef = useRef<Set<number>>(new Set());
+  const mcqTransRef = useRef(mcqTrans);
+  mcqTransRef.current = mcqTrans;
   /** 左栏滚动容器：逐句推进只滚它，不碰外层页面 */
   const bodyPaneRef = useRef<HTMLDivElement>(null);
 
@@ -321,6 +416,11 @@ export function ReaderPage() {
     setPicks({});
     setRevealed({});
     setShowAllAnswers(false);
+    mcqEpochRef.current += 1;
+    mcqInFlightRef.current.clear();
+    setMcqTrans({});
+    setMcqTransLoading({});
+    setMcqTransErr({});
     setRightTab(hasMcq ? "explain" : "trans");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reader?.title, reader?.body, routeKey?.year, routeKey?.label, routeKey?.variant]);
@@ -499,10 +599,59 @@ export function ReaderPage() {
     if (settings.speakOnWordClick) speakEnglish(surface, settings.rate);
   }
 
-  function pickOption(n: number, key: string) {
-    setPicks((p) => ({ ...p, [n]: key }));
-    setRevealed((r) => ({ ...r, [n]: true }));
+  const translateMcqItem = useCallback((it: PassageItem, force = false) => {
+    const n = it.n;
+    if (!force && (mcqTransRef.current[n] || mcqInFlightRef.current.has(n))) return;
+    const payload = buildMcqTranslatePayload(it);
+    if (!payload) return;
+    const optionKeys = Object.keys(it.options || {}).map((k) => k.toUpperCase());
+    const hasStem = Boolean(cleanOptionText(it.stem || ""));
+
+    const cached = useTrans.getState().getTrans(payload);
+    if (cached && isChineseTranslation(cached)) {
+      setMcqTrans((m) => ({
+        ...m,
+        [n]: parseMcqTranslation(cached, optionKeys, hasStem),
+      }));
+      setMcqTransErr((e) => omitIdx(e, n));
+      return;
+    }
+
+    const epoch = mcqEpochRef.current;
+    mcqInFlightRef.current.add(n);
+    setMcqTransLoading((l) => ({ ...l, [n]: true }));
+    setMcqTransErr((e) => omitIdx(e, n));
+    void translate(payload)
+      .then((zh) => {
+        if (mcqEpochRef.current !== epoch) return;
+        setMcqTrans((m) => ({
+          ...m,
+          [n]: parseMcqTranslation(zh, optionKeys, hasStem),
+        }));
+        setMcqTransErr((e) => omitIdx(e, n));
+      })
+      .catch((err: unknown) => {
+        if (mcqEpochRef.current !== epoch) return;
+        const msg = err instanceof Error ? err.message : "题目翻译失败";
+        setMcqTransErr((e) => ({ ...e, [n]: msg }));
+      })
+      .finally(() => {
+        if (mcqEpochRef.current !== epoch) return;
+        mcqInFlightRef.current.delete(n);
+        setMcqTransLoading((l) => {
+          if (!l[n]) return l;
+          const next = { ...l };
+          delete next[n];
+          return next;
+        });
+      });
+  }, []);
+
+  function pickOption(it: PassageItem, key: string) {
+    setPicks((p) => ({ ...p, [it.n]: key }));
+    setRevealed((r) => ({ ...r, [it.n]: true }));
     setRightTab("explain");
+    translateMcqItem(it);
   }
 
   function scoreSummary() {
@@ -610,6 +759,9 @@ export function ReaderPage() {
                   const picked = picks[it.n];
                   const open = !!revealed[it.n] || showAllAnswers;
                   const opts = Object.entries(it.options || {});
+                  const zhItem = picked ? mcqTrans[it.n] : undefined;
+                  const zhLoading = Boolean(picked && mcqTransLoading[it.n]);
+                  const zhErr = picked ? mcqTransErr[it.n] : undefined;
                   return (
                     <div
                       key={it.n}
@@ -620,12 +772,18 @@ export function ReaderPage() {
                         {it.stem
                           ? cleanOptionText(it.stem)
                           : `第 ${it.n} 题（完形填空）`}
+                        {zhItem?.stem && (
+                          <div className="mt-1 text-xs font-normal text-muted-foreground leading-relaxed">
+                            {zhItem.stem}
+                          </div>
+                        )}
                       </div>
                       <div className="grid gap-1.5">
                         {opts.map(([k, v]) => {
                           const key = k.toUpperCase();
                           const isPick = picked?.toUpperCase() === key;
                           const isAns = ans?.toUpperCase() === key;
+                          const optZh = zhItem?.options?.[key];
                           let tone =
                             "border-transparent bg-muted/40 hover:bg-muted";
                           if (open && isAns)
@@ -644,16 +802,45 @@ export function ReaderPage() {
                                 "text-left text-sm rounded-md border px-2.5 py-1.5 transition-colors",
                                 tone
                               )}
-                              onClick={() => pickOption(it.n, key)}
+                              onClick={() => pickOption(it, key)}
                             >
-                              <span className="font-semibold mr-2 tnum">
-                                {key}.
-                              </span>
-                              {cleanOptionText(v)}
+                              <div>
+                                <span className="font-semibold mr-2 tnum">
+                                  {key}.
+                                </span>
+                                {cleanOptionText(v)}
+                              </div>
+                              {optZh && (
+                                <div className="mt-0.5 pl-5 text-xs font-normal opacity-80 leading-relaxed">
+                                  {optZh}
+                                </div>
+                              )}
                             </button>
                           );
                         })}
                       </div>
+                      {zhItem?.raw && (
+                        <div className="rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                          {zhItem.raw}
+                        </div>
+                      )}
+                      {zhLoading && !zhItem && (
+                        <div className="text-xs text-muted-foreground">
+                          正在翻译题目与选项…
+                        </div>
+                      )}
+                      {zhErr && !zhItem && (
+                        <div className="flex items-center gap-2 text-xs text-destructive">
+                          <span>译文加载失败：{zhErr}</span>
+                          <button
+                            type="button"
+                            className="underline underline-offset-2 text-foreground hover:text-primary"
+                            onClick={() => translateMcqItem(it, true)}
+                          >
+                            重试
+                          </button>
+                        </div>
+                      )}
                       {open && ans && (
                         <div className="text-xs text-muted-foreground pt-1">
                           正确答案：
@@ -839,10 +1026,20 @@ export function ReaderPage() {
                             {cleanOptionText(it.stem)}
                           </div>
                         )}
+                        {picked && mcqTrans[it.n]?.stem && (
+                          <div className="text-xs text-foreground/80 mt-0.5 leading-relaxed">
+                            {mcqTrans[it.n].stem}
+                          </div>
+                        )}
                         {open && ans !== "—" && it.options?.[ans] && (
                           <div className="text-xs mt-1">
                             <span className="text-muted-foreground">选项：</span>
                             {cleanOptionText(it.options[ans])}
+                            {picked && mcqTrans[it.n]?.options?.[ans] && (
+                              <div className="text-muted-foreground mt-0.5 leading-relaxed">
+                                {mcqTrans[it.n].options[ans]}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
