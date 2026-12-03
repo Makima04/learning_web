@@ -596,6 +596,13 @@ def _mml_fix_container(container):
     for c in container.children:
         if c.tag is not None:
             _mml_fix_container(c)
+    if container.tag == "mover":
+        for c in container.children:
+            if c.tag == "mo" and _mml_text(c).strip() in ("\u00af", "\u02c9", "\u203e"):
+                container.attrs["accent"] = "true"
+                c.attrs["accent"] = "true"
+                c.children = [_MmlNode(text="\u203e")]
+        return
     if container.tag not in ("math", "mrow"):
         return
 
@@ -1136,14 +1143,33 @@ def upgrade_answer_images_to_native(steps_html):
     return out
 
 
-def enhance_steps_html(steps_html, item_id):
+def ensure_math1_answer_img(steps_html, year, qnum, matched_math1_id):
+    """为缺少官方解析图的数一真题自动补入默认展开的官方解析图。"""
+    if not matched_math1_id or not year or not qnum:
+        return steps_html
+    ans_src = f"/math/exams/math1/questions/{year}/q{qnum}-answer.webp"
+    if ans_src in steps_html:
+        return steps_html
+    disk = os.path.join(PROJECT_DIR, "frontend/public", ans_src.lstrip("/"))
+    if not os.path.exists(disk):
+        return steps_html
+    block = (
+        '<div class="explanation">'
+        '<h4>真题官方解析</h4>'
+        f'<p><img loading="lazy" class="mh-ans-img" src="{ans_src}" alt="{year} 年数一第 {qnum} 题 官方解析"></p>'
+        '</div>'
+    )
+    return f"{steps_html}\n{block}" if steps_html else block
+
+
+def enhance_steps_html(steps_html, item_id, year=None, qnum=None, matched_math1_id=None):
     if item_id in CUSTOM_STEPS_OVERRIDES:
         return CUSTOM_STEPS_OVERRIDES[item_id]
     if not steps_html:
-        return steps_html
+        return ensure_math1_answer_img("", year, qnum, matched_math1_id)
     steps_html = strip_missing_orig_ans(steps_html)
     if 'class="mh-steps"' in steps_html:
-        return upgrade_answer_images_to_native(steps_html)
+        return upgrade_answer_images_to_native(ensure_math1_answer_img(steps_html, year, qnum, matched_math1_id))
 
     def repl_exp(m):
         h4 = m.group(1)
@@ -1159,6 +1185,7 @@ def enhance_steps_html(steps_html, item_id):
         steps_html,
         flags=re.S,
     )
+    res = ensure_math1_answer_img(res, year, qnum, matched_math1_id)
     return upgrade_answer_images_to_native(res)
 
 
@@ -1387,7 +1414,7 @@ def parse_lecture(meta, math1_by_yn, lilin_lookup):
                 "answerLetter": answer_letter,
                 "questionHtml": format_question_html(q_html),
                 "hintHtml": fix_mathml_in_html(hint_html),
-                "stepsHtml": fix_mathml_in_html(enhance_steps_html(steps_html, item_id)),
+                "stepsHtml": fix_mathml_in_html(enhance_steps_html(steps_html, item_id, year, qnum, matched_math1_id)),
             })
 
         groups.append({
