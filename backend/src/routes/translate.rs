@@ -96,7 +96,11 @@ async fn translate_text(
         .fetch_optional(&state.pool)
         .await?
         {
-            if status.as_deref() == Some("ok") && zh.as_ref().is_some_and(|z| !z.is_empty()) {
+            if status.as_deref() == Some("ok")
+                && zh
+                    .as_deref()
+                    .is_some_and(|z| llm::is_valid_translation_for_source(text, z))
+            {
                 return Ok(Json(json!({ "zh": zh, "status": "ok", "cached": true })));
             }
         }
@@ -199,6 +203,7 @@ async fn do_translate(state: &AppState, sid: i64, user_id: Option<i64>) -> AppRe
         return Err(AppError::NotFound("sentence not found".into()));
     };
 
+    let mut existing_invalid_ok = false;
     if let Some((zh, status)) = sqlx::query_as::<_, (Option<String>, Option<String>)>(
         "SELECT zh, status FROM translations WHERE sentence_id = $1",
     )
@@ -206,8 +211,14 @@ async fn do_translate(state: &AppState, sid: i64, user_id: Option<i64>) -> AppRe
     .fetch_optional(&state.pool)
     .await?
     {
-        if status.as_deref() == Some("ok") && zh.as_ref().is_some_and(|z| !z.is_empty()) {
-            return Ok(Json(json!({ "zh": zh, "status": "ok", "cached": true })));
+        if status.as_deref() == Some("ok") {
+            if zh
+                .as_deref()
+                .is_some_and(|z| llm::is_valid_translation_for_source(&text, z))
+            {
+                return Ok(Json(json!({ "zh": zh, "status": "ok", "cached": true })));
+            }
+            existing_invalid_ok = true;
         }
     }
 
@@ -221,7 +232,7 @@ async fn do_translate(state: &AppState, sid: i64, user_id: Option<i64>) -> AppRe
     match llm::translate_text(&state.http, &llm_conf, &model, &text).await {
         Ok(zh) => {
             let now = Utc::now();
-            // 竞态：若另一请求已写入 ok，保留已有译文（共用保存）
+            // 竞态：若另一请求已写入有效 ok，保留已有译文；若原缓存为残缺译文则覆盖修复
             sqlx::query(
                 r#"
                 INSERT INTO translations (sentence_id, zh, status, model, translated_by, translated_at, updated_at)
@@ -236,6 +247,7 @@ async fn do_translate(state: &AppState, sid: i64, user_id: Option<i64>) -> AppRe
                 WHERE translations.status IS DISTINCT FROM 'ok'
                    OR translations.zh IS NULL
                    OR translations.zh = ''
+                   OR $6
                 "#,
             )
             .bind(sid)
@@ -243,6 +255,7 @@ async fn do_translate(state: &AppState, sid: i64, user_id: Option<i64>) -> AppRe
             .bind(&model)
             .bind(user_id)
             .bind(now)
+            .bind(existing_invalid_ok)
             .execute(&state.pool)
             .await?;
 

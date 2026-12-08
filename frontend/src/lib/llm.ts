@@ -3,6 +3,7 @@
 // 服务端：缓存可读；未命中缓存需登录才调 LLM。
 import * as api from "@/lib/api";
 import { ApiError } from "@/lib/api";
+import { isValidMcqTranslationForSource } from "@/lib/mcqTranslation";
 import { useTrans } from "@/stores/trans";
 
 export function isConfigured(): boolean {
@@ -22,6 +23,11 @@ export function isChineseTranslation(zh: string): boolean {
   return han >= 2 && han * 10 >= Array.from(s).length;
 }
 
+/** 综合校验：中文译文 + 若原文为选择题打包文本，必须包含完整题干与全部选项。 */
+export function isValidTranslationForSource(source: string, zh: string): boolean {
+  return isChineseTranslation(zh) && isValidMcqTranslationForSource(source, zh);
+}
+
 export async function translate(text: string): Promise<string> {
   text = String(text ?? "").trim();
   if (!text) return "";
@@ -30,10 +36,10 @@ export async function translate(text: string): Promise<string> {
     throw new Error("仅支持例句翻译");
   }
   const cached = useTrans.getState().getTrans(text);
-  if (cached !== undefined && isChineseTranslation(cached)) return cached;
+  if (cached !== undefined && isValidTranslationForSource(text, cached)) return cached;
   try {
     const r = await api.translateByText(text);
-    if (r && r.status === "ok" && isChineseTranslation(r.zh || "")) {
+    if (r && r.status === "ok" && isValidTranslationForSource(text, r.zh || "")) {
       useTrans.getState().setTrans(text, r.zh);
       return r.zh;
     }
@@ -41,7 +47,11 @@ export async function translate(text: string): Promise<string> {
       throw new Error("未配置 LLM(服务端)");
     }
     if (r && r.status === "ok") {
-      throw new Error("译文内容异常（返回的不是中文），请稍后重试");
+      throw new Error(
+        isChineseTranslation(r.zh || "")
+          ? "译文格式不完整（缺少部分选项），请稍后重试"
+          : "译文内容异常（返回的不是中文），请稍后重试"
+      );
     }
     throw new Error((r && r.zh) || "翻译失败");
   } catch (e: unknown) {

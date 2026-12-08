@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Scissors } from "lucide-react";
+import { ExamStem } from "@/components/ExamStem";
 import { FormattedExplanation } from "@/components/FormattedExplanation";
 import { ReviewBlocks } from "@/components/ReviewBlocks";
 import { DS_BIG_TIER_LABEL, dsBigWangdaoMeta } from "@/data/kg/cs408DsBigTaxonomy";
@@ -176,17 +177,20 @@ function QuestionContent({ question, lesson, record, stepsOpen, onToggleSteps, o
               {question.item.stem && (
                 <details className="text-xs text-[var(--mh-muted)]">
                   <summary className="cursor-pointer select-none hover:text-[var(--mh-ink)]">查看纯文本题干</summary>
-                  <p className="mt-2 whitespace-pre-wrap rounded-lg bg-[var(--mh-surface)] p-3 text-sm text-[var(--mh-ink)]">{question.item.stem}</p>
+                  <ExamStem
+                    stem={question.item.stem}
+                    questionNumber={question.item.n}
+                    className="mt-2 rounded-lg bg-[var(--mh-surface)] p-3 text-[var(--mh-ink)]"
+                  />
                 </details>
               )}
             </>
           ) : (
-            <>
-              <p className="whitespace-pre-wrap">{question.item.stem}</p>
-              {question.item.stem_images?.map((src, index) => (
-                <img key={src} src={src} alt={`第 ${question.item.n} 题附图 ${index + 1}`} className="max-w-full rounded-md bg-white" />
-              ))}
-            </>
+            <ExamStem
+              stem={question.item.stem}
+              images={question.item.stem_images}
+              questionNumber={question.item.n}
+            />
           )}
           {question.item.options && (
             <ul className="space-y-1.5 text-sm">

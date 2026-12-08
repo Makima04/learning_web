@@ -13,6 +13,12 @@ pub const SYS_PROMPT: &str = concat!(
     "只输出译文，不要原文、不要引号、不要解释、不要多余空白。"
 );
 
+pub const MCQ_SYS_PROMPT: &str = concat!(
+    "你是翻译引擎。用户提供的是考研英语选择题的题干与全部选项（以 Q:、A:、B:、C:、D: 等标签分行）。",
+    "请逐行将每一项完整翻译成简体中文，严格保留每行开头的原标签（如 Q:、A:、B:、C:、D:）。",
+    "绝对不要作答、不要筛选或省略任何选项，不要输出原文、不要引号、不要解释、不要多余空白。"
+);
+
 pub const PARSE_SYS_PROMPT: &str = r#"You are a sentence-reading coach for advanced English learners (考研 level).
 You teach the way native speakers are taught to read hard sentences — NOT the way Chinese exam prep does it.
 
@@ -303,30 +309,161 @@ pub fn is_chinese_translation(s: &str) -> bool {
     han >= 2 && han * 10 >= total
 }
 
+/// 识别打包后的选择题原文（每行均为 `Q: ...` 或 `A–G: ...`，且至少含 2 个选项）。
+/// 普通单句/段落返回 None。
+pub fn mcq_expected_labels(source: &str) -> Option<(bool, Vec<String>)> {
+    static Q_RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    static OPT_RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let q_re = Q_RE.get_or_init(|| Regex::new(r"^(?i)Q\s*[:：]\s*(.+)$").unwrap());
+    let opt_re = OPT_RE.get_or_init(|| Regex::new(r"^(?i)([A-G])\s*[:：]\s*(.+)$").unwrap());
+
+    let lines: Vec<&str> = source
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if lines.len() < 2 {
+        return None;
+    }
+
+    let mut has_stem = false;
+    let mut option_keys: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+
+    for line in lines {
+        if let Some(cap) = q_re.captures(line) {
+            if !cap[1].trim().is_empty() {
+                has_stem = true;
+                continue;
+            }
+        }
+        if let Some(cap) = opt_re.captures(line) {
+            if !cap[2].trim().is_empty() {
+                let key = cap[1].to_ascii_uppercase();
+                if seen.insert(key.clone()) {
+                    option_keys.push(key);
+                }
+                continue;
+            }
+        }
+        return None;
+    }
+
+    if option_keys.len() < 2 {
+        return None;
+    }
+    Some((has_stem, option_keys))
+}
+
+/// 校验译文是否对当前原文有效：
+/// - 必须通过中文译文校验；
+/// - 若原文为选择题打包文本，必须包含完整题干（如有）与全部选项（按标签或等行数兜底）。
+pub fn is_valid_translation_for_source(source: &str, zh: &str) -> bool {
+    if !is_chinese_translation(zh) {
+        return false;
+    }
+    let Some((has_stem, option_keys)) = mcq_expected_labels(source) else {
+        return true;
+    };
+
+    static Q_ZH_RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    static OPT_ZH_RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let q_re = Q_ZH_RE
+        .get_or_init(|| Regex::new(r"^(?i)(?:Q|题目|题干)\s*[:：.．、)）]\s*(.*)$").unwrap());
+    let opt_re = OPT_ZH_RE
+        .get_or_init(|| Regex::new(r"^(?i)([A-G])\s*[:：.．、)）]\s*(.*)$").unwrap());
+
+    let key_set: std::collections::HashSet<&str> =
+        option_keys.iter().map(String::as_str).collect();
+    let lines: Vec<&str> = zh
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+
+    let mut has_stem_val = false;
+    let mut seen_opts: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut last_target: Option<String> = None;
+
+    for line in &lines {
+        if has_stem {
+            if let Some(cap) = q_re.captures(line) {
+                if !cap[1].trim().is_empty() {
+                    has_stem_val = true;
+                }
+                last_target = Some("Q".to_string());
+                continue;
+            }
+        }
+        if let Some(cap) = opt_re.captures(line) {
+            let key = cap[1].to_ascii_uppercase();
+            if key_set.contains(key.as_str()) {
+                if !cap[2].trim().is_empty() {
+                    seen_opts.insert(key.clone());
+                }
+                last_target = Some(key);
+                continue;
+            }
+        }
+        if let Some(ref target) = last_target {
+            if target == "Q" {
+                has_stem_val = true;
+            } else {
+                seen_opts.insert(target.clone());
+            }
+        }
+    }
+
+    if (!has_stem || has_stem_val) && option_keys.iter().all(|k| seen_opts.contains(k)) {
+        return true;
+    }
+
+    // 无标签按行兜底：必须与原行数严格一致（题干 + 全部选项）
+    let expected_lines = option_keys.len() + usize::from(has_stem);
+    seen_opts.is_empty() && !has_stem_val && lines.len() == expected_lines
+}
+
 /// 翻译指令同时塞进 user 消息：丢 system 的渠道仍能收到任务指令。
 const TRANSLATE_USER_PREFIX: &str =
     "把下面这句英文翻译成简体中文，只输出译文，不要原文、不要解释、不要多余内容：\n";
 
-/// 翻译并校验；非中文结果最多再试一次（网关多渠道轮询，重试常能换到正常渠道）。
+/// 选择题打包文本专用 user 指令：防止模型把选择题当作单句补全或直接做题。
+const MCQ_USER_PREFIX: &str = concat!(
+    "把下面这道考研英语选择题的题干和全部选项逐行翻译成简体中文。",
+    "严格保留每行开头的原标签（Q: / A: / B: / C: / D:），必须翻译全部选项，不要做题，不要省略任何一行，不要解释：\n"
+);
+
+/// 翻译并校验；非中文或选择题缺行结果最多再试一次（网关多渠道轮询，重试常能换到正常渠道）。
 pub async fn translate_text(
     http: &Client,
     conf: &Config,
     model: &str,
     text: &str,
 ) -> Result<String, anyhow::Error> {
-    let user = format!("{TRANSLATE_USER_PREFIX}{text}");
+    let is_mcq = mcq_expected_labels(text).is_some();
+    let (sys, user) = if is_mcq {
+        (MCQ_SYS_PROMPT, format!("{MCQ_USER_PREFIX}{text}"))
+    } else {
+        (SYS_PROMPT, format!("{TRANSLATE_USER_PREFIX}{text}"))
+    };
     let mut last = String::new();
     for _ in 0..2 {
-        let out = chat_completion(http, conf, model, SYS_PROMPT, &user).await?;
-        if is_chinese_translation(&out) {
+        let out = chat_completion(http, conf, model, sys, &user).await?;
+        if is_valid_translation_for_source(text, &out) {
             return Ok(out);
         }
         last = out;
     }
     let snippet: String = last.chars().take(120).collect();
-    Err(anyhow::anyhow!(
-        "模型返回的不是中文译文（网关可能丢了 system 提示词）：{snippet}"
-    ))
+    if is_mcq {
+        Err(anyhow::anyhow!(
+            "模型返回的选择题译文不完整（缺少选项或未按行对应）：{snippet}"
+        ))
+    } else {
+        Err(anyhow::anyhow!(
+            "模型返回的不是中文译文（网关可能丢了 system 提示词）：{snippet}"
+        ))
+    }
 }
 
 /// Parse SSE `data:` lines from a byte stream into content deltas.
@@ -477,6 +614,70 @@ mod tests {
             "What would you like me to do with it—paraphrase, analyze, or cite?"
         ));
         assert!(!is_chinese_translation(""));
+    }
+
+    #[test]
+    fn mcq_translation_completeness_guard() {
+        let src = concat!(
+            "Q: The author suggests that the “two-step-flow theory”\n",
+            "A: serves as a solution to marketing problems.\n",
+            "B: has helped explain certain prevalent trends.\n",
+            "C: has won support from influentials.\n",
+            "D: requires solid evidence for its validity."
+        );
+        assert_eq!(
+            mcq_expected_labels(src),
+            Some((
+                true,
+                vec![
+                    "A".to_string(),
+                    "B".to_string(),
+                    "C".to_string(),
+                    "D".to_string()
+                ]
+            ))
+        );
+        // 残缺译文（模型自作主张只翻了题干 + B）必须拦住
+        assert!(!is_valid_translation_for_source(
+            src,
+            "作者认为“两级传播理论”\n有助于解释某些流行趋势。"
+        ));
+        // 带标签但缺选项也必须拦住
+        assert!(!is_valid_translation_for_source(
+            src,
+            "Q: 作者认为“两级传播理论”\nB: 有助于解释某些流行趋势。"
+        ));
+        // 完整带标签译文放行
+        assert!(is_valid_translation_for_source(
+            src,
+            concat!(
+                "Q: 作者认为“两级传播理论”\n",
+                "A: 可作为营销问题的解决方案。\n",
+                "B: 有助于解释某些流行趋势。\n",
+                "C: 赢得了有影响力者的支持。\n",
+                "D: 需要确凿证据来证实其有效性。"
+            )
+        ));
+        // 无标签但行数严格对齐（5 行）放行
+        assert!(is_valid_translation_for_source(
+            src,
+            concat!(
+                "作者认为“两级传播理论”\n",
+                "可作为营销问题的解决方案。\n",
+                "有助于解释某些流行趋势。\n",
+                "赢得了有影响力者的支持。\n",
+                "需要确凿证据来证实其有效性。"
+            )
+        ));
+        // 普通单句不受选择题规则影响
+        assert_eq!(
+            mcq_expected_labels("In his book The Tipping Point, Malcolm Gladwell argues that..."),
+            None
+        );
+        assert!(is_valid_translation_for_source(
+            "In his book The Tipping Point, Malcolm Gladwell argues that...",
+            "在《引爆点》一书中，马尔科姆·格拉德威尔认为……"
+        ));
     }
 
     #[test]

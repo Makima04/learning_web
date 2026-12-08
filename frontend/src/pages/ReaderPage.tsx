@@ -10,8 +10,14 @@ import {
 } from "@/lib/passageReader";
 import { ensurePapersLoaded } from "@/lib/papersLoad";
 import { esc, cn } from "@/lib/utils";
-import { isChineseTranslation, translate } from "@/lib/llm";
+import { isValidTranslationForSource, translate } from "@/lib/llm";
+import {
+  parseMcqTranslation,
+  type McqTranslation,
+} from "@/lib/mcqTranslation";
 import { speakEnglish } from "@/lib/tts";
+
+export { parseMcqTranslation, type McqTranslation };
 import { useTrans } from "@/stores/trans";
 import { Button } from "@/components/ui/button";
 import { WordPopover } from "@/components/WordPopover";
@@ -141,13 +147,6 @@ function cleanOptionText(s: string): string {
     .trim();
 }
 
-export interface McqTranslation {
-  stem?: string;
-  options: Record<string, string>;
-  /** 模型未按行输出标签时的整段兜底译文 */
-  raw?: string;
-}
-
 /**
  * 把一道选择题（题干 + 选项）打包为多行文本，单次请求 /api/translate 即可复用全局缓存、
  * 避免短选项被 12 字符下限拦截或触发限流，同时让模型结合题干语境翻译半句选项。
@@ -161,72 +160,6 @@ export function buildMcqTranslatePayload(item: PassageItem): string {
     if (text) lines.push(`${k.toUpperCase()}: ${text}`);
   }
   return lines.join("\n");
-}
-
-/** 解析整题译文为题干 + 各选项译文；容忍全角冒号/点号/括号及无标签按行兜底 */
-export function parseMcqTranslation(
-  zh: string,
-  optionKeys: string[],
-  hasStem: boolean
-): McqTranslation {
-  const keys = optionKeys.map((k) => k.toUpperCase());
-  const keySet = new Set(keys);
-  const lines = String(zh || "")
-    .replace(/\r\n/g, "\n")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  let stem: string | undefined;
-  const options: Record<string, string> = {};
-  let lastTarget: { kind: "stem" } | { kind: "opt"; key: string } | null = null;
-
-  for (const line of lines) {
-    const qMatch = line.match(/^(?:Q|题目|题干)\s*[:：.．、)\）]\s*(.*)$/i);
-    if (qMatch && hasStem) {
-      const val = qMatch[1].trim();
-      stem = stem ? `${stem} ${val}` : val;
-      lastTarget = { kind: "stem" };
-      continue;
-    }
-    const optMatch = line.match(/^([A-G])\s*[:：.．、)\）]\s*(.*)$/i);
-    if (optMatch) {
-      const key = optMatch[1].toUpperCase();
-      if (keySet.has(key)) {
-        const val = optMatch[2].trim();
-        options[key] = options[key] ? `${options[key]} ${val}` : val;
-        lastTarget = { kind: "opt", key };
-        continue;
-      }
-    }
-    if (lastTarget) {
-      if (lastTarget.kind === "stem") {
-        stem = stem ? `${stem} ${line}` : line;
-      } else {
-        options[lastTarget.key] = options[lastTarget.key]
-          ? `${options[lastTarget.key]} ${line}`
-          : line;
-      }
-    }
-  }
-
-  const parsedOptCount = Object.keys(options).length;
-  if (parsedOptCount === 0 && !stem) {
-    if (hasStem && lines.length === keys.length + 1) {
-      stem = lines[0];
-      keys.forEach((k, i) => {
-        options[k] = lines[i + 1];
-      });
-    } else if (!hasStem && lines.length === keys.length) {
-      keys.forEach((k, i) => {
-        options[k] = lines[i];
-      });
-    } else if (zh.trim()) {
-      return { options: {}, raw: zh.trim() };
-    }
-  }
-
-  return { stem, options };
 }
 
 /** 译句请求世代：换句 / 新请求递增，stale 的 then/finally 不得写译文或清旗 */
@@ -608,7 +541,7 @@ export function ReaderPage() {
     const hasStem = Boolean(cleanOptionText(it.stem || ""));
 
     const cached = useTrans.getState().getTrans(payload);
-    if (cached && isChineseTranslation(cached)) {
+    if (cached && isValidTranslationForSource(payload, cached)) {
       setMcqTrans((m) => ({
         ...m,
         [n]: parseMcqTranslation(cached, optionKeys, hasStem),

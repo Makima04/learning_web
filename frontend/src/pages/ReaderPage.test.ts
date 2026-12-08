@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isValidTranslationForSource } from "@/lib/llm";
 import {
   abandonTransReq,
   anchorScrollDelta,
@@ -202,5 +203,69 @@ describe("已选选择题翻译打包与解析", () => {
     );
     expect(parsed.raw).toContain("商业方法专利");
     expect(Object.keys(parsed.options)).toHaveLength(0);
+  });
+});
+
+describe("选择题译文完整性校验（防止残缺译文落入缓存锁死）", () => {
+  const q32Payload = buildMcqTranslatePayload({
+    n: 32,
+    stem: "The author suggests that the “two-step-flow theory”",
+    options: {
+      A: "serves as a solution to marketing problems.",
+      B: "has helped explain certain prevalent trends.",
+      C: "has won support from influentials.",
+      D: "requires solid evidence for its validity.",
+    },
+  });
+
+  it("拦截只翻译了题干与单个选项的残缺译文", () => {
+    expect(
+      isValidTranslationForSource(
+        q32Payload,
+        "作者认为“两级传播理论”\n有助于解释某些流行趋势。"
+      )
+    ).toBe(false);
+    expect(
+      isValidTranslationForSource(
+        q32Payload,
+        "Q: 作者认为“两级传播理论”\nB: 有助于解释某些流行趋势。"
+      )
+    ).toBe(false);
+  });
+
+  it("放行完整的带标签译文与行数严格对齐的无标签译文", () => {
+    expect(
+      isValidTranslationForSource(
+        q32Payload,
+        [
+          "Q: 作者认为“两级传播理论”",
+          "A: 可作为营销问题的解决方案。",
+          "B: 有助于解释某些流行趋势。",
+          "C: 赢得了有影响力者的支持。",
+          "D: 需要确凿证据来证实其有效性。",
+        ].join("\n")
+      )
+    ).toBe(true);
+    expect(
+      isValidTranslationForSource(
+        q32Payload,
+        [
+          "作者认为“两级传播理论”",
+          "可作为营销问题的解决方案。",
+          "有助于解释某些流行趋势。",
+          "赢得了有影响力者的支持。",
+          "需要确凿证据来证实其有效性。",
+        ].join("\n")
+      )
+    ).toBe(true);
+  });
+
+  it("普通单句不受选择题规则影响", () => {
+    expect(
+      isValidTranslationForSource(
+        "In his book The Tipping Point, Malcolm Gladwell argues that social epidemics are driven by influentials.",
+        "在《引爆点》一书中，马尔科姆·格拉德威尔认为社会流行潮由有影响力者推动。"
+      )
+    ).toBe(true);
   });
 });

@@ -12,6 +12,7 @@ import { dayKey } from "@/lib/day";
 import { isDueOnOrBefore } from "@/lib/journal";
 import { isExamItemId } from "@/lib/kg/examJournal";
 import { useJournal } from "@/stores/journal";
+import { ExamStem } from "@/components/ExamStem";
 import { findKp } from "@/data/kg";
 import { CS408_EXAM_BIG_IMAGES } from "@/data/kg/cs408ExamBigImages";
 import { mediaUrl } from "@/lib/kg/catalogLoad";
@@ -1033,27 +1034,21 @@ function PaperView({ year }: { year: number }) {
                       {it.stem && (
                         <details className="text-xs text-muted-foreground">
                           <summary className="cursor-pointer hover:text-foreground">查看纯文本题干</summary>
-                          <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm leading-relaxed text-foreground">{it.stem}</pre>
+                          <ExamStem
+                            stem={it.stem}
+                            questionNumber={it.n}
+                            className="mt-2 rounded-lg bg-muted/50 p-3 text-foreground"
+                          />
                         </details>
                       )}
                     </div>
                   ) : (
-                    <>
-                      <pre className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm leading-relaxed">{it.stem}</pre>
-                      {it.stem_images && it.stem_images.length > 0 && (
-                        <div className="space-y-2">
-                          {it.stem_images.map((src, i) => (
-                            <img
-                              key={src}
-                              src={src}
-                              alt={`第 ${it.n} 题附图 ${i + 1}/${it.stem_images!.length}`}
-                              loading="lazy"
-                              className="w-full rounded border bg-white"
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </>
+                    <ExamStem
+                      stem={it.stem}
+                      images={it.stem_images}
+                      questionNumber={it.n}
+                      className="rounded-lg bg-muted/50 p-3"
+                    />
                   )}
                   {/* ⑤ 选项 */}
                   {it.options && (
