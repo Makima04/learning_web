@@ -142,4 +142,25 @@ describe("408 题库版本与数据质量", () => {
     }
     expect(images.size).toBeGreaterThanOrEqual(34);
   });
+
+  it("全部 18 套真题文本不含私用区乱码、替换符或非法控制字符", () => {
+    const forbiddenRe = /[\uE000-\uF8FF\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00A9\u00AE\u00AD\u201E\uFE66]/;
+    const violations: string[] = [];
+    for (const year of index.years) {
+      const paper = JSON.parse(readFileSync(`${pub}${year}.json`, "utf-8")) as ExamPaper;
+      for (const item of paper.items) {
+        const fields: Array<[string, string | null | undefined]> = [
+          ["stem", item.stem],
+          ["explanation", item.explanation],
+          ...Object.entries(item.options ?? {}).map(([k, v]): [string, string] => [`opt.${k}`, v]),
+        ];
+        for (const [name, value] of fields) {
+          if (value && forbiddenRe.test(value)) {
+            violations.push(`${year} Q${item.n} ${name}`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });

@@ -1,5 +1,5 @@
 {
-  "version": "20261127a",
+  "version": "20261210a",
   "years": [
     2012,
     2013,
@@ -12596,12 +12596,12 @@
     {
       "year": 2012,
       "file": "papers/cs408/2012.json",
-      "sha256": "11649f3a2c9052830424eece07db839f15fdfb7953b97ed78d6707b240615584"
+      "sha256": "e24f4268d7f7abc48989e5fb3e628f356af95338c323cc30994fa01419d38d60"
     },
     {
       "year": 2013,
       "file": "papers/cs408/2013.json",
-      "sha256": "f9ad6210e4b464536e5b11157774ec103ef05b7e440ac8ebc4c3a83fc21ad113"
+      "sha256": "61b12554f4329e5684eda28a924ff2d0946810d2b2929e86657d71a3d9db371a"
     },
     {
       "year": 2014,
@@ -12611,12 +12611,12 @@
     {
       "year": 2015,
       "file": "papers/cs408/2015.json",
-      "sha256": "52117e51f005415f699ed2b3187d37c6c25ca2494140f7a86b147b082696bbb6"
+      "sha256": "9a9496411787545c5df3221d70f28fe81ea9586b8ef2b37206464aa15e8cdaa7"
     },
     {
       "year": 2016,
       "file": "papers/cs408/2016.json",
-      "sha256": "580ffe5a6f603637ededf57dd44ef135c66aeb5977f0f1cf4b525f41f3125494"
+      "sha256": "a3e2f8d8dd02dd513026b15af45949271a9e272e4e9caa39c1192ee4a70fe0b8"
     },
     {
       "year": 2017,
@@ -12626,12 +12626,12 @@
     {
       "year": 2018,
       "file": "papers/cs408/2018.json",
-      "sha256": "094002058f7224f4db16aa8a4f586e18f41588360f1df9f658c88e9e27bf86d3"
+      "sha256": "696613319597920b6c67778285df32e7a517c55c35dc9bd33dcb5ad57da61488"
     },
     {
       "year": 2019,
       "file": "papers/cs408/2019.json",
-      "sha256": "00eb6e93ece8c6773d89ad2911a6257d2ebd9968d494bcc6dc92f30f987fe209"
+      "sha256": "aa8e8fd4d5fa9c403bcbd3eebb32008047169ea0fa7ada6e859a95c5a95db39f"
     },
     {
       "year": 2020,
@@ -12641,12 +12641,12 @@
     {
       "year": 2021,
       "file": "papers/cs408/2021.json",
-      "sha256": "659d701f3a2b2407432dd122ecd267f080366286601b164be720a50d3fc268ce"
+      "sha256": "bae505eaaea7d5711ab47a89a7db264ce58c16927ce635c36bb4aa96ff60d334"
     },
     {
       "year": 2022,
       "file": "papers/cs408/2022.json",
-      "sha256": "7742824faa1e94753de95e2a8de1aa5acdedc1e057d174fda3a323d50c760bd2"
+      "sha256": "821eed839ab56ca109448e3fc55993d7de579bd5ce470720bb7e14ae0a3670aa"
     },
     {
       "year": 2023,
@@ -12666,7 +12666,7 @@
     {
       "year": 2026,
       "file": "papers/cs408/2026.json",
-      "sha256": "4f3692041ff327c6ee1de5b0e19fdbadc04b3a5ed8d752cc7ebb9b563aa180e4"
+      "sha256": "bceb82e6347a4d7a56a2da4956eaa6fceeffb17b22f0b2c523a0cb28c95b7268"
     }
   ]
 }
