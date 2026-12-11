@@ -1,5 +1,5 @@
 {
-  "version": "20261211f",
+  "version": "20261211h",
   "years": [
     2012,
     2013,
@@ -12606,7 +12606,7 @@
     {
       "year": 2014,
       "file": "papers/cs408/2014.json",
-      "sha256": "2415dc23b5cf885aab4cb5d138c07425e3286208ad4e8169ffa0a83455ed1825"
+      "sha256": "d1f42edd2b4f7435fa45cb470f8b2d6af0c22ba511baf0b55ec5b1f303cd12a8"
     },
     {
       "year": 2015,
@@ -12616,12 +12616,12 @@
     {
       "year": 2016,
       "file": "papers/cs408/2016.json",
-      "sha256": "54b3d9aa48af88bedbd74949ac6510ed0699f539b01038972591085795bb0df3"
+      "sha256": "fd37cea9436bd60760cfbc46203acde64b10a555fe5ba13bc333ffd1f5980133"
     },
     {
       "year": 2017,
       "file": "papers/cs408/2017.json",
-      "sha256": "06694a91d942aa1cbd2ba7d5a6afe550c0a84de680b032ccf5826e97a4d8125c"
+      "sha256": "a3f381382f3bc0762552c8f36218b21d28457fb2642b6918f602d2f15545574d"
     },
     {
       "year": 2018,
@@ -12636,7 +12636,7 @@
     {
       "year": 2020,
       "file": "papers/cs408/2020.json",
-      "sha256": "c85a72cc2d9f9f69e03e0b83898e6fd345cc359c8c29b4fd6f8cb932af4d7fb2"
+      "sha256": "81a7accabb321e1c3a0adca3a66e25757999500af7d100f1d5d54842445e48d4"
     },
     {
       "year": 2021,
@@ -12646,12 +12646,12 @@
     {
       "year": 2022,
       "file": "papers/cs408/2022.json",
-      "sha256": "4c568819d5daa35452059675f37c9b6f63b4f3aacf5dce77f550810099d2e2bc"
+      "sha256": "78d10ec3f77a4140d5c6048611d8942d4ec95f4cf78ef0475e6db288a110ff84"
     },
     {
       "year": 2023,
       "file": "papers/cs408/2023.json",
-      "sha256": "92784d50eefb8944cac27550d35d3809359eb6403fcc103b715b9dea7de4316b"
+      "sha256": "685f0cc67f67c9c5078645b919248f526b4e155bf98fba84ca551b738054e961"
     },
     {
       "year": 2024,
@@ -12666,7 +12666,7 @@
     {
       "year": 2026,
       "file": "papers/cs408/2026.json",
-      "sha256": "ad62940104433916ac041b5c32f28f158c4ca90f0c561fdafeff5ef1fda2d6fd"
+      "sha256": "2adeb8f88829fb722919ed93879268220bcfa9e4e1151a5dc5554f3e57c36fd6"
     }
   ]
 }

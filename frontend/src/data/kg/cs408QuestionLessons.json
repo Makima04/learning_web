@@ -849,7 +849,7 @@
       "source": "exam",
       "kind": "mcq",
       "label": "2023 年 408 · 计算机组成原理 · 第 12 题",
-      "stem": "若机器M 的主频为1.5GHz，在M 上执行程序P 的指令条数为5×10 5，P 的平均CPI 为1.2，则 P 在M 上的指令执行速度和用户CPU 时间分别为 。",
+      "stem": "若机器M 的主频为1.5GHz，在M 上执行程序P 的指令条数为5 × 10⁵，P 的平均CPI 为1.2，则 P 在M 上的指令执行速度和用户CPU 时间分别为 。",
       "options": {
         "A": "0.8GIPS，0.4ms",
         "B": "0.8GIPS，0.4μs",
@@ -2044,14 +2044,14 @@
   "sources": {
     "frontend/public/cs408/2012.json": "f9435afdc366db239283838841f5dd9ed4e0e40816a55f536ce7ed87662777bc",
     "frontend/public/cs408/2013.json": "cfd78480bbe7e1f7adef37981d6137048ede07ef64186b93f507214d13159c2c",
-    "frontend/public/cs408/2014.json": "776f00e1ceff5f72532393ee899531758bbcc4a1adaa82a23ad59e5e2a98e4b7",
+    "frontend/public/cs408/2014.json": "40e7b98861883384d87f5e655023756b5caa5c0957ed90589bef82281f5ad49f",
     "frontend/public/cs408/2015.json": "d9ffe66f9b9b5266f628848ba528c11ccce6d8f57b539da97c2a3b3605d26901",
-    "frontend/public/cs408/2016.json": "8c3406d0960e179f795661387f5847f0b66292bc9c08ef34690a993fc2f0f1bd",
-    "frontend/public/cs408/2017.json": "eb2e21f4a8f24e0d25304239d9429318b55062aca1f2d9aa16cc9180a3c51ece",
+    "frontend/public/cs408/2016.json": "9ca3f6cf42966defb7af2428d53872db71f52070859be6c2b42f32a2f4226d4b",
+    "frontend/public/cs408/2017.json": "8ee3c7dd1efcf6964e3d9e9072fd10a594e1eccb9cee02f5b2ec5607960f6af7",
     "frontend/public/cs408/2018.json": "b77982b65662987489754566922696e4d2fb758d2f2d22e892416ce4e86b0fac",
-    "frontend/public/cs408/2020.json": "fe780ba238bbd1d5c7f89a4f32fbeecc2dc66f8df03234e7cce56526f7b83d8c",
-    "frontend/public/cs408/2022.json": "3188e494f230a4f6de9aa11db201e68cbc7d050ca68473cad263e580408483e1",
-    "frontend/public/cs408/2023.json": "a95df5d28c818ec2edb3c68a2948da59bd5525af9cdf20d734019b09e1d58c2f",
+    "frontend/public/cs408/2020.json": "1b629041a5bbeb45ccee72be6a7b51dafe0a3fe6c4fb1f9ab86047d5dd5213bc",
+    "frontend/public/cs408/2022.json": "ff85c867f75024f5e0ced8a6d6a67ce2fea434e1ead43e3ad7b65958267e2053",
+    "frontend/public/cs408/2023.json": "68d60e166d52f8c9306d4948586db99b6945dba1e42c7cc9deb4a5f9e970cba3",
     "frontend/public/cs408/2025.json": "ed18c7bda4ba9ae6741d16a8daea2fb7b0fb41925ab1f6e9b0eda8363c434b5e",
     "frontend/public/cs408/wangdao2027.json": "b96812969e257b114dc7444af35c31d25696698c6e769fb68533e1af35e026a9"
   }
