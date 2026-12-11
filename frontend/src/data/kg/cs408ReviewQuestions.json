@@ -1,5 +1,5 @@
 {
-  "version": "20261211h",
+  "version": "20261211k",
   "years": [
     2012,
     2013,
@@ -12596,72 +12596,72 @@
     {
       "year": 2012,
       "file": "papers/cs408/2012.json",
-      "sha256": "bb072f4cfc6dea8cd44574a486e819c454cca06fe0631af30dc7a2bc548c638b"
+      "sha256": "84314d81478e9d36fa65603742b8bbfd2ed9e3799edacfb9224f7f0ed3f7865a"
     },
     {
       "year": 2013,
       "file": "papers/cs408/2013.json",
-      "sha256": "969eaecb831c3db1aade385ea35511b1c3a1bfd20ef8a14d63c930cf20c0b8ea"
+      "sha256": "dd4db44a4263126037a2fa9dc18686a7c51c0309e13ee797968e74c833a46e4f"
     },
     {
       "year": 2014,
       "file": "papers/cs408/2014.json",
-      "sha256": "d1f42edd2b4f7435fa45cb470f8b2d6af0c22ba511baf0b55ec5b1f303cd12a8"
+      "sha256": "fa35048227593b6553fbc707a1a857aef3ea644ec24c30357952d8a8fc041a91"
     },
     {
       "year": 2015,
       "file": "papers/cs408/2015.json",
-      "sha256": "e1d471e18cd8c0338d7887ccf09466515ba2049e99607c7a4b9bcd8e7fcd62af"
+      "sha256": "3028df440f9519a5d4884c47feeb2dc92a3dc77aede6f11201c26ae363478f40"
     },
     {
       "year": 2016,
       "file": "papers/cs408/2016.json",
-      "sha256": "fd37cea9436bd60760cfbc46203acde64b10a555fe5ba13bc333ffd1f5980133"
+      "sha256": "58d8e9e9ae61d42d835c545e236a03a8950fa80ec7b6f7c9e0277948c6acb0af"
     },
     {
       "year": 2017,
       "file": "papers/cs408/2017.json",
-      "sha256": "a3f381382f3bc0762552c8f36218b21d28457fb2642b6918f602d2f15545574d"
+      "sha256": "25e7f68b45d2f5810147483d55d9c667aa3413a6e1a204b23ba49cee3dbbb07a"
     },
     {
       "year": 2018,
       "file": "papers/cs408/2018.json",
-      "sha256": "3d54c32324d3275d6691a6daffd09bb56e2c872196fa3e6b804ee92bfb151559"
+      "sha256": "190b3c28f7b1512f2891163d53891dd1699483506344c288eeb83a696498d303"
     },
     {
       "year": 2019,
       "file": "papers/cs408/2019.json",
-      "sha256": "1a9228ac6d785c76340f5bbb1bc9051c2f1d7b922e509203770f1c92b9e93da1"
+      "sha256": "f0ffdfdb64caebedbac01b7013f13a277351fb38d9464173fc90614e7f00fbed"
     },
     {
       "year": 2020,
       "file": "papers/cs408/2020.json",
-      "sha256": "81a7accabb321e1c3a0adca3a66e25757999500af7d100f1d5d54842445e48d4"
+      "sha256": "605cd52c1dfe1ee22e420364ae3870b1bbc7b0ce0582998647b29562785e2f7c"
     },
     {
       "year": 2021,
       "file": "papers/cs408/2021.json",
-      "sha256": "2d6ec9ec8707eb53b326e344664f0940712368bf5d32087b013bda82feb08b17"
+      "sha256": "c94b76c084e89dd0654810c63bc1d148bda6c66761aa4ae83249fda282ea7a1d"
     },
     {
       "year": 2022,
       "file": "papers/cs408/2022.json",
-      "sha256": "78d10ec3f77a4140d5c6048611d8942d4ec95f4cf78ef0475e6db288a110ff84"
+      "sha256": "647e7f9cd858d648493bead5ccb62f0134a4a759e4de5603cef157deb0dedd3a"
     },
     {
       "year": 2023,
       "file": "papers/cs408/2023.json",
-      "sha256": "685f0cc67f67c9c5078645b919248f526b4e155bf98fba84ca551b738054e961"
+      "sha256": "32915ba64465ab83637498523ceb13e2e51a94f7bafd39e3ebb25cd90cb912aa"
     },
     {
       "year": 2024,
       "file": "papers/cs408/2024.json",
-      "sha256": "56be4d92905766ea761e8a2c098ca56c94799c2febd49cafda014e26dd19947c"
+      "sha256": "60624683a0e8f0b1afbd4eee74dbbba60b650d92c4c49dd363967ef0fe211a4d"
     },
     {
       "year": 2025,
       "file": "papers/cs408/2025.json",
-      "sha256": "801d2553309a7686ae927efa24e1d7b3297b575b4b7e71645aabb22140d82483"
+      "sha256": "ac32328c430a340ba2d8c60ba1dcaa3a858362ecb2dda96ddea3201f13350a72"
     },
     {
       "year": 2026,
