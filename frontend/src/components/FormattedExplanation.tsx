@@ -1,12 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { ExplanationDiagram, parseDiagramSpec, type DiagramSpec } from "@/components/ExplanationDiagram";
 import { cn } from "@/lib/utils";
 
 /**
- * 将纯文本解析中的常见数学表达式（分数、科学计数法、次方、显式 $...$）
- * 转换为 KaTeX 行内渲染，同时避开协议名（CSMA/CD、TCP/IP、I/O）与单位（Mb/s、m/μs）；
+ * 将纯文本解析中的常见数学表达式（分数、科学计数法、次方、显式 $...$）、
+ * Markdown 行内代码（`...`）、加粗（**...**）与编号步骤转换为结构化富文本渲染，
+ * 同时避开协议名（CSMA/CD、TCP/IP、I/O）与单位（Mb/s、m/μs）；
  * 自动识别 C/C++/伪代码块并以等宽代码块独立展示，避免代码被公式规则误改。
  */
 
@@ -121,67 +122,68 @@ function isValidMathFraction(num: string, den: string): boolean {
   return true;
 }
 
-type Segment = { type: "text"; value: string } | { type: "math"; tex: string; display?: boolean };
+export type Segment =
+  | { type: "text"; value: string }
+  | { type: "code"; value: string }
+  | { type: "strong"; children: Segment[] }
+  | { type: "math"; tex: string; display?: boolean };
+
+function pushPlainWithMath(raw: string, out: Segment[]) {
+  if (!raw) return;
+  const fracMatches: Array<{ start: number; end: number; tex: string }> = [];
+  FRAC_RE.lastIndex = 0;
+  let fm: RegExpExecArray | null;
+  while ((fm = FRAC_RE.exec(raw)) !== null) {
+    const num = fm[1].trim();
+    const den = fm[2].trim();
+    if (!isValidMathFraction(num, den)) continue;
+    fracMatches.push({
+      start: fm.index,
+      end: fm.index + fm[0].length,
+      tex: `\\dfrac{${toTexAtom(num)}}{${toTexAtom(den)}}`,
+    });
+  }
+
+  const pushPlainWithPowers = (chunk: string) => {
+    if (!chunk) return;
+    STANDALONE_POW_RE.lastIndex = 0;
+    let pos = 0;
+    let pm: RegExpExecArray | null;
+    while ((pm = STANDALONE_POW_RE.exec(chunk)) !== null) {
+      if (pm.index > pos) out.push({ type: "text", value: chunk.slice(pos, pm.index) });
+      out.push({ type: "math", tex: toTexInner(pm[1]), display: false });
+      pos = pm.index + pm[0].length;
+    }
+    if (pos < chunk.length) out.push({ type: "text", value: chunk.slice(pos) });
+  };
+
+  let cursor = 0;
+  for (const fmItem of fracMatches) {
+    if (fmItem.start < cursor) continue;
+    if (fmItem.start > cursor) pushPlainWithPowers(raw.slice(cursor, fmItem.start));
+    out.push({ type: "math", tex: fmItem.tex, display: false });
+    cursor = fmItem.end;
+  }
+  if (cursor < raw.length) pushPlainWithPowers(raw.slice(cursor));
+}
 
 export function parseExplanationSegments(text: string): Segment[] {
-  // 1) 先切分显式 $$...$$ 与 $...$
-  const explicitParts: Segment[] = [];
-  const explicitRe = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+  // 按优先级切分显式公式 $$...$$ / $...$、行内代码 `...` 与加粗 **...**
+  // 公式优先于行内代码和加粗，避免误拆 KaTeX 语法；行内代码内不做分数/次方自动转换。
+  const tokenRe =
+    /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|`([^`\n]+?)`|\*\*((?!\s)(?:(?!\*\*)[^\n])+?(?<!\s))\*\*/g;
+  const out: Segment[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
-  while ((m = explicitRe.exec(text)) !== null) {
-    if (m.index > last) explicitParts.push({ type: "text", value: text.slice(last, m.index) });
-    if (m[1] != null) explicitParts.push({ type: "math", tex: m[1].trim(), display: true });
-    else if (m[2] != null) explicitParts.push({ type: "math", tex: m[2].trim(), display: false });
-    last = explicitRe.lastIndex;
+  while ((m = tokenRe.exec(text)) !== null) {
+    if (m.index > last) pushPlainWithMath(text.slice(last, m.index), out);
+    if (m[1] != null) out.push({ type: "math", tex: m[1].trim(), display: true });
+    else if (m[2] != null) out.push({ type: "math", tex: m[2].trim(), display: false });
+    else if (m[3] != null) out.push({ type: "code", value: m[3] });
+    else if (m[4] != null) out.push({ type: "strong", children: parseExplanationSegments(m[4]) });
+    last = tokenRe.lastIndex;
   }
-  if (last < text.length) explicitParts.push({ type: "text", value: text.slice(last) });
-
-  // 2) 对纯文本段自动升级分数与次方
-  const out: Segment[] = [];
-  for (const part of explicitParts) {
-    if (part.type === "math") {
-      out.push(part);
-      continue;
-    }
-    const raw = part.value;
-    // 先找所有合法分数，再在剩余文本里找独立次方
-    const fracMatches: Array<{ start: number; end: number; tex: string }> = [];
-    FRAC_RE.lastIndex = 0;
-    let fm: RegExpExecArray | null;
-    while ((fm = FRAC_RE.exec(raw)) !== null) {
-      const num = fm[1].trim();
-      const den = fm[2].trim();
-      if (!isValidMathFraction(num, den)) continue;
-      fracMatches.push({
-        start: fm.index,
-        end: fm.index + fm[0].length,
-        tex: `\\dfrac{${toTexAtom(num)}}{${toTexAtom(den)}}`,
-      });
-    }
-
-    const pushPlainWithPowers = (chunk: string) => {
-      if (!chunk) return;
-      STANDALONE_POW_RE.lastIndex = 0;
-      let pos = 0;
-      let pm: RegExpExecArray | null;
-      while ((pm = STANDALONE_POW_RE.exec(chunk)) !== null) {
-        if (pm.index > pos) out.push({ type: "text", value: chunk.slice(pos, pm.index) });
-        out.push({ type: "math", tex: toTexInner(pm[1]), display: false });
-        pos = pm.index + pm[0].length;
-      }
-      if (pos < chunk.length) out.push({ type: "text", value: chunk.slice(pos) });
-    };
-
-    let cursor = 0;
-    for (const fmItem of fracMatches) {
-      if (fmItem.start < cursor) continue;
-      if (fmItem.start > cursor) pushPlainWithPowers(raw.slice(cursor, fmItem.start));
-      out.push({ type: "math", tex: fmItem.tex, display: false });
-      cursor = fmItem.end;
-    }
-    if (cursor < raw.length) pushPlainWithPowers(raw.slice(cursor));
-  }
+  if (last < text.length) pushPlainWithMath(text.slice(last), out);
   return out;
 }
 
@@ -298,37 +300,125 @@ export function splitExplanationBlocks(text: string): ExplanationBlock[] {
   return blocks;
 }
 
-function ProseParagraph({ text }: { text: string }) {
-  const rendered = useMemo(() => {
-    return parseExplanationSegments(text).map((seg, idx) => {
-      if (seg.type === "text") return { key: idx, text: seg.value };
-      const html = katex.renderToString(seg.tex, {
-        displayMode: Boolean(seg.display),
-        throwOnError: false,
-        trust: false,
-        strict: "ignore",
-      });
-      return { key: idx, html, display: Boolean(seg.display) };
+export function renderExplanationSegments(segments: Segment[], keyPrefix = ""): ReactNode {
+  return segments.map((seg, idx) => {
+    const key = `${keyPrefix}${idx}`;
+    if (seg.type === "text") return <span key={key}>{seg.value}</span>;
+    if (seg.type === "code") {
+      return (
+        <code
+          key={key}
+          className="mx-[0.12em] rounded border border-border/60 bg-muted/70 px-1.5 py-[0.08em] font-mono text-[0.87em] text-foreground"
+        >
+          {seg.value}
+        </code>
+      );
+    }
+    if (seg.type === "strong") {
+      return (
+        <strong key={key} className="font-semibold text-foreground">
+          {renderExplanationSegments(seg.children, `${key}-`)}
+        </strong>
+      );
+    }
+    const html = katex.renderToString(seg.tex, {
+      displayMode: Boolean(seg.display),
+      throwOnError: false,
+      trust: false,
+      strict: "ignore",
     });
-  }, [text]);
+    return seg.display ? (
+      <div key={key} className="my-1.5 overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />
+    ) : (
+      <span
+        key={key}
+        className="mx-[0.06em] inline-block align-middle"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  });
+}
+
+type ProseChunk =
+  | { kind: "text"; text: string }
+  | { kind: "ol"; items: Array<{ num: string; text: string }> }
+  | { kind: "ul"; items: string[] };
+
+const ORDERED_ITEM_RE = /^\s*(\d+)\.\s+(.+)$/;
+const BULLET_ITEM_RE = /^\s*[-•]\s+(.+)$/;
+
+function splitProseChunks(text: string): ProseChunk[] {
+  const lines = text.split("\n");
+  const chunks: ProseChunk[] = [];
+  let textBuf: string[] = [];
+
+  const flushText = () => {
+    if (!textBuf.length) return;
+    const joined = textBuf.join("\n");
+    if (joined.trim()) chunks.push({ kind: "text", text: joined });
+    textBuf = [];
+  };
+
+  for (const line of lines) {
+    const om = ORDERED_ITEM_RE.exec(line);
+    if (om) {
+      flushText();
+      const prev = chunks[chunks.length - 1];
+      if (prev && prev.kind === "ol") prev.items.push({ num: om[1], text: om[2] });
+      else chunks.push({ kind: "ol", items: [{ num: om[1], text: om[2] }] });
+      continue;
+    }
+    const bm = BULLET_ITEM_RE.exec(line);
+    if (bm) {
+      flushText();
+      const prev = chunks[chunks.length - 1];
+      if (prev && prev.kind === "ul") prev.items.push(bm[1]);
+      else chunks.push({ kind: "ul", items: [bm[1]] });
+      continue;
+    }
+    textBuf.push(line);
+  }
+  flushText();
+  return chunks;
+}
+
+function ProseParagraph({ text }: { text: string }) {
+  const chunks = useMemo(() => splitProseChunks(text), [text]);
 
   return (
-    <div className="whitespace-pre-wrap break-words text-sm leading-7 [&_.katex]:text-[1.02em]">
-      {rendered.map((node) =>
-        "html" in node ? (
-          node.display ? (
-            <div key={node.key} className="my-1.5 overflow-x-auto" dangerouslySetInnerHTML={{ __html: node.html! }} />
-          ) : (
-            <span
-              key={node.key}
-              className="mx-[0.06em] inline-block align-middle"
-              dangerouslySetInnerHTML={{ __html: node.html! }}
-            />
-          )
-        ) : (
-          <span key={node.key}>{node.text}</span>
-        )
-      )}
+    <div className="space-y-1.5 break-words text-sm leading-7 [&_.katex]:text-[1.02em]">
+      {chunks.map((chunk, idx) => {
+        if (chunk.kind === "ol") {
+          return (
+            <ol key={idx} className="my-1 space-y-1.5 pl-0.5">
+              {chunk.items.map((item, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="mt-[0.35rem] flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
+                    {item.num}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {renderExplanationSegments(parseExplanationSegments(item.text), `ol-${idx}-${i}-`)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        if (chunk.kind === "ul") {
+          return (
+            <ul key={idx} className="my-1 list-disc space-y-1 pl-5">
+              {chunk.items.map((item, i) => (
+                <li key={i}>{renderExplanationSegments(parseExplanationSegments(item), `ul-${idx}-${i}-`)}</li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <div key={idx} className="whitespace-pre-wrap">
+            {renderExplanationSegments(parseExplanationSegments(chunk.text), `t-${idx}-`)}
+          </div>
+        );
+      })}
     </div>
   );
 }

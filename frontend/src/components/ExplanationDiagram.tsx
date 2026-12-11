@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 export type DiagramTone = "focal" | "step" | "store";
+export type DiagramCurve = "up" | "down";
 
 export interface DiagramNode {
   id: string;
@@ -16,6 +17,7 @@ export interface DiagramEdge {
   to: string;
   label?: string;
   dashed?: boolean;
+  curve?: DiagramCurve;
 }
 
 export interface DiagramSpec {
@@ -60,6 +62,7 @@ export function parseDiagramSpec(raw: string): DiagramSpec | null {
           to: item.to,
           label: typeof item.label === "string" ? item.label : undefined,
           dashed: Boolean(item.dashed),
+          curve: item.curve === "up" || item.curve === "down" ? item.curve : undefined,
         });
       }
     }
@@ -74,7 +77,7 @@ export function parseDiagramSpec(raw: string): DiagramSpec | null {
   }
 }
 
-interface PlacedNode extends DiagramNode {
+export interface PlacedNode extends DiagramNode {
   row: number;
   col: number;
   x: number;
@@ -144,8 +147,29 @@ export function layoutDiagram(spec: DiagramSpec) {
   const nodeH = hasSub ? 52 : 38;
   const colGap = spec.edges.some((e) => Boolean(e.label)) ? 68 : 44;
   const rowGap = 52;
+
+  const edgeKeys = new Set(spec.edges.map((e) => `${e.from}->${e.to}`));
+  let extraTop = 0;
+  let extraBottom = 0;
+  for (const e of spec.edges) {
+    const sr = rowOf.get(e.from);
+    const dr = rowOf.get(e.to);
+    const sc = colOf.get(e.from);
+    const dc = colOf.get(e.to);
+    if (sr == null || dr == null || sc == null || dc == null || sr !== dr) continue;
+    const isSelf = e.from === e.to;
+    const hasReverse = !isSelf && edgeKeys.has(`${e.to}->${e.from}`);
+    const isSkip = Math.abs(sc - dc) > 1;
+    if (!isSelf && !hasReverse && !isSkip && !e.curve) continue;
+    const dir: DiagramCurve = e.curve ?? (isSelf ? "up" : dc < sc ? "down" : "up");
+    const spanBoost = isSelf ? 48 : 38 + Math.min(28, Math.max(0, Math.abs(sc - dc) - 1) * 12);
+    if (sr === 0 && dir === "up") extraTop = Math.max(extraTop, spanBoost);
+    if (sr === maxRow && dir === "down") extraBottom = Math.max(extraBottom, spanBoost);
+  }
+
   const padX = 20;
-  const padY = 18;
+  const padTop = 18 + extraTop;
+  const padBottom = 18 + extraBottom;
 
   const placed: PlacedNode[] = spec.nodes.map((n) => {
     const row = rowOf.get(n.id)!;
@@ -157,23 +181,76 @@ export function layoutDiagram(spec: DiagramSpec) {
       w: nodeW,
       h: nodeH,
       x: padX + col * (nodeW + colGap),
-      y: padY + row * (nodeH + rowGap),
+      y: padTop + row * (nodeH + rowGap),
     };
   });
 
   const width = padX * 2 + (maxCol + 1) * nodeW + maxCol * colGap;
-  const height = padY * 2 + (maxRow + 1) * nodeH + maxRow * rowGap;
+  const height = padTop + padBottom + (maxRow + 1) * nodeH + maxRow * rowGap;
   return { placed, width, height };
 }
 
-function edgePath(src: PlacedNode, dst: PlacedNode): { d: string; labelX: number; labelY: number } {
+export function computeEdgePath(
+  src: PlacedNode,
+  dst: PlacedNode,
+  opts: { curve?: DiagramCurve; hasReverse?: boolean } = {},
+): { d: string; labelX: number; labelY: number } {
   const gap = 5;
   const sx = src.x + src.w / 2;
   const sy = src.y + src.h / 2;
   const dx = dst.x + dst.w / 2;
   const dy = dst.y + dst.h / 2;
 
+  // 1) 自环边（如单结点循环链表删空后 h->next = h）
+  if (src.id === dst.id) {
+    const dir: DiagramCurve = opts.curve ?? "up";
+    const x1 = src.x + src.w * 0.22;
+    const x2 = src.x + src.w * 0.62;
+    const loopH = 42;
+    const centerX = (x1 + x2) / 2;
+    if (dir === "up") {
+      const y = src.y - gap;
+      return {
+        d: `M ${x1} ${y} C ${x1} ${y - loopH}, ${x2} ${y - loopH}, ${x2} ${y}`,
+        labelX: centerX,
+        labelY: y - loopH * 0.78,
+      };
+    }
+    const y = src.y + src.h + gap;
+    return {
+      d: `M ${x1} ${y} C ${x1} ${y + loopH}, ${x2} ${y + loopH}, ${x2} ${y}`,
+      labelX: centerX,
+      labelY: y + loopH * 0.78,
+    };
+  }
+
+  // 2) 同行边：跨节点跳连、循环回边、双向边或显式 curve 走贝塞尔弧线，避免重叠
   if (src.row === dst.row) {
+    const colSpan = Math.abs(src.col - dst.col);
+    const shouldCurve = Boolean(opts.curve) || colSpan > 1 || Boolean(opts.hasReverse);
+    if (shouldCurve) {
+      const rightward = dx > sx;
+      const dir: DiagramCurve = opts.curve ?? (rightward ? "up" : "down");
+      const x1 = rightward ? src.x + src.w * 0.72 : src.x + src.w * 0.32;
+      const x2 = rightward ? dst.x + dst.w * 0.32 : dst.x + dst.w * 0.72;
+      const midX = (x1 + x2) / 2;
+      const arc = 34 + Math.min(32, Math.max(0, colSpan - 1) * 14);
+      if (dir === "up") {
+        const y = src.y - gap;
+        return {
+          d: `M ${x1} ${y} Q ${midX} ${y - arc} ${x2} ${y}`,
+          labelX: midX,
+          labelY: y - arc * 0.54,
+        };
+      }
+      const y = src.y + src.h + gap;
+      return {
+        d: `M ${x1} ${y} Q ${midX} ${y + arc} ${x2} ${y}`,
+        labelX: midX,
+        labelY: y + arc * 0.54,
+      };
+    }
+
     const rightward = dx > sx;
     const x1 = rightward ? src.x + src.w + gap : src.x - gap;
     const x2 = rightward ? dst.x - gap : dst.x + dst.w + gap;
@@ -200,6 +277,7 @@ export function ExplanationDiagram({ spec }: { spec: DiagramSpec }) {
   const markerId = `diag-arrow-${useId().replace(/:/g, "")}`;
   const { placed, width, height } = layoutDiagram(spec);
   const byId = new Map(placed.map((n) => [n.id, n]));
+  const edgeKeys = new Set(spec.edges.map((e) => `${e.from}->${e.to}`));
 
   return (
     <figure className="my-2.5 overflow-x-auto rounded-lg border border-[var(--mh-line,hsl(var(--border)))] bg-[var(--mh-paper,hsl(var(--card)))] p-3">
@@ -242,7 +320,8 @@ export function ExplanationDiagram({ spec }: { spec: DiagramSpec }) {
           const src = byId.get(edge.from);
           const dst = byId.get(edge.to);
           if (!src || !dst) return null;
-          const { d, labelX, labelY } = edgePath(src, dst);
+          const hasReverse = edge.from !== edge.to && edgeKeys.has(`${edge.to}->${edge.from}`);
+          const { d, labelX, labelY } = computeEdgePath(src, dst, { curve: edge.curve, hasReverse });
           const pillW = edge.label ? Math.max(40, Math.ceil(approxTextWidth(edge.label) + 14)) : 0;
           return (
             <g key={`${edge.from}-${edge.to}-${idx}`}>

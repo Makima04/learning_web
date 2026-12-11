@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import katex from "katex";
-import "katex/dist/katex.min.css";
-import { parseExplanationSegments } from "@/components/FormattedExplanation";
+import { parseExplanationSegments, renderExplanationSegments } from "@/components/FormattedExplanation";
 import {
   AlertTriangle,
   Check,
@@ -71,36 +69,10 @@ function cardMatchesKind(card: Cs408KnowledgeCard, kind: "all" | Cs408CardKind):
   return kind === "all" || card.kind === kind;
 }
 
-/** 复用项目内置的 KaTeX 行内公式解析，将 $...$、次方、分数渲染为排版公式 */
+/** 复用项目内置的行内富文本解析（KaTeX 公式、行内代码、加粗） */
 function CardRichText({ text }: { text: string }) {
-  const nodes = useMemo(() => {
-    return parseExplanationSegments(text).map((seg, idx) => {
-      if (seg.type === "text") return { key: idx, text: seg.value };
-      const html = katex.renderToString(seg.tex, {
-        displayMode: Boolean(seg.display),
-        throwOnError: false,
-        trust: false,
-        strict: "ignore",
-      });
-      return { key: idx, html };
-    });
-  }, [text]);
-
-  return (
-    <span className="[&_.katex]:text-[1.02em]">
-      {nodes.map((node) =>
-        "html" in node ? (
-          <span
-            key={node.key}
-            className="mx-[0.06em] inline-block align-baseline"
-            dangerouslySetInnerHTML={{ __html: node.html! }}
-          />
-        ) : (
-          <span key={node.key}>{node.text}</span>
-        )
-      )}
-    </span>
-  );
+  const segments = useMemo(() => parseExplanationSegments(text), [text]);
+  return <span className="[&_.katex]:text-[1.02em]">{renderExplanationSegments(segments)}</span>;
 }
 
 export function Cs408CardsPage() {

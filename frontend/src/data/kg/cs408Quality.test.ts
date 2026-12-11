@@ -143,8 +143,10 @@ describe("408 题库版本与数据质量", () => {
     expect(images.size).toBeGreaterThanOrEqual(34);
   });
 
-  it("全部 18 套真题文本不含私用区乱码、替换符或非法控制字符", () => {
+  it("全部 18 套真题文本不含私用区乱码、替换符、非法控制字符或高频 OCR 坏图/错字", () => {
     const forbiddenRe = /[\uE000-\uF8FF\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00A9\u00AE\u00AD\u201E\uFE66]/;
+    const ocrTypoRe = /二又树|对千|处千|属千|大千|小千|等千|由千|关千|位千|用千|基千|源千|高千|低千|多千|少千|热练|项点|内同|[A-Za-z]\[[OlI]\]|[\u4e00-\u9fff]\s*＠|＠[\u4e00-\u9fff]|淘宝店铺|研芝士计算机考研/;
+    const ocrNoiseRe = /(?:^|\n)\s*[。，、；：·`'"~^_\\/]{1,2}\s*(?:\n|$)|(?:^|\n)\s*I\s+[^\n]{1,20}\s+I(?:\s|$)/;
     const violations: string[] = [];
     for (const year of index.years) {
       const paper = JSON.parse(readFileSync(`${pub}${year}.json`, "utf-8")) as ExamPaper;
@@ -155,12 +157,34 @@ describe("408 题库版本与数据质量", () => {
           ...Object.entries(item.options ?? {}).map(([k, v]): [string, string] => [`opt.${k}`, v]),
         ];
         for (const [name, value] of fields) {
-          if (value && forbiddenRe.test(value)) {
-            violations.push(`${year} Q${item.n} ${name}`);
+          if (!value) continue;
+          if (forbiddenRe.test(value)) {
+            violations.push(`${year} Q${item.n} ${name} (forbidden-char)`);
+          }
+          if (ocrTypoRe.test(value)) {
+            violations.push(`${year} Q${item.n} ${name} (ocr-typo)`);
+          }
+          if (item.kind === "mcq" && name === "explanation" && ocrNoiseRe.test(value)) {
+            violations.push(`${year} Q${item.n} ${name} (ocr-noise)`);
           }
         }
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it("含内嵌表格数据的选择题题干均使用 Markdown 管道表格格式（不压扁成单行）", () => {
+    const flattened: string[] = [];
+    for (const year of index.years) {
+      const paper = JSON.parse(readFileSync(`${pub}${year}.json`, "utf-8")) as ExamPaper;
+      for (const item of paper.items) {
+        if (item.kind !== "mcq") continue;
+        const stem = item.stem ?? "";
+        if (/如下表所示/.test(stem) && stem.length > 60 && !stem.includes("| --- |")) {
+          flattened.push(`${year} Q${item.n}`);
+        }
+      }
+    }
+    expect(flattened).toEqual([]);
   });
 });

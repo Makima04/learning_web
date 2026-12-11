@@ -2042,17 +2042,17 @@
     "co.io.channel": "当前题库尚未核对到可独立讲解 I/O 通道方式的原题。保留教材基础例题；存储器的多通道带宽题不属于 I/O 通道题，不能替代。"
   },
   "sources": {
-    "frontend/public/cs408/2012.json": "9f9470c5b08cc6a77bbaf3dd60e9ba0e7f1e1cdb0b8908defc1d4af83d3fb641",
-    "frontend/public/cs408/2013.json": "e709ad2d4ccb6d64b931f1e3c56e8b1eb2ce4c736b16cd44749e44ab42dd93c4",
-    "frontend/public/cs408/2014.json": "769a0c49d9e528846e84512e46bd0ad8f398ebd207cc4bb9343027225aaa5b24",
-    "frontend/public/cs408/2015.json": "2e61763a0c0f7743dcb4f660541bed0b3913d8a99324686f2a94693a294100b4",
-    "frontend/public/cs408/2016.json": "f717a6e3f8c46f6161e51b05b55836607acbc7f8cf60ea2329e15f44431d64b7",
-    "frontend/public/cs408/2017.json": "ae97ef77b03ff9d97d937ebb9f6608fe391493c98b25e42b7ed60d9fc69ef689",
-    "frontend/public/cs408/2018.json": "b1adaeb25255331987407eb833cad0e196c080e0977af01bbdef089253a140b9",
-    "frontend/public/cs408/2020.json": "41055510a6625af9ec7c63401de9e67c2363ce9d5826e3c8c3f7487f9126710f",
-    "frontend/public/cs408/2022.json": "cc1865e2eca7273bed28f164878fb2b5b011b2a8e50c1bfc316b44d8206859e9",
-    "frontend/public/cs408/2023.json": "db0b3941c3882c205d7dbd967be0e241d18fdf05e46261e3390fc064d4e66777",
-    "frontend/public/cs408/2025.json": "e78e4ec97df4414ac579893ee625c9d2acb879acd97dadf40c4addb0ebacd37c",
-    "frontend/public/cs408/wangdao2027.json": "887779258ab590dc07d5822ee0d21398fac807590714214fd7f650e8724c9a83"
+    "frontend/public/cs408/2012.json": "f9435afdc366db239283838841f5dd9ed4e0e40816a55f536ce7ed87662777bc",
+    "frontend/public/cs408/2013.json": "cfd78480bbe7e1f7adef37981d6137048ede07ef64186b93f507214d13159c2c",
+    "frontend/public/cs408/2014.json": "776f00e1ceff5f72532393ee899531758bbcc4a1adaa82a23ad59e5e2a98e4b7",
+    "frontend/public/cs408/2015.json": "d9ffe66f9b9b5266f628848ba528c11ccce6d8f57b539da97c2a3b3605d26901",
+    "frontend/public/cs408/2016.json": "8c3406d0960e179f795661387f5847f0b66292bc9c08ef34690a993fc2f0f1bd",
+    "frontend/public/cs408/2017.json": "eb2e21f4a8f24e0d25304239d9429318b55062aca1f2d9aa16cc9180a3c51ece",
+    "frontend/public/cs408/2018.json": "b77982b65662987489754566922696e4d2fb758d2f2d22e892416ce4e86b0fac",
+    "frontend/public/cs408/2020.json": "fe780ba238bbd1d5c7f89a4f32fbeecc2dc66f8df03234e7cce56526f7b83d8c",
+    "frontend/public/cs408/2022.json": "3188e494f230a4f6de9aa11db201e68cbc7d050ca68473cad263e580408483e1",
+    "frontend/public/cs408/2023.json": "a95df5d28c818ec2edb3c68a2948da59bd5525af9cdf20d734019b09e1d58c2f",
+    "frontend/public/cs408/2025.json": "ed18c7bda4ba9ae6741d16a8daea2fb7b0fb41925ab1f6e9b0eda8363c434b5e",
+    "frontend/public/cs408/wangdao2027.json": "b96812969e257b114dc7444af35c31d25696698c6e769fb68533e1af35e026a9"
   }
 }

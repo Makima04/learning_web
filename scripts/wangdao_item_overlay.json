@@ -684,7 +684,7 @@
       ],
       "primaryFacet": "os.mem.alloc::动态分区分配与回收",
       "review_note": "动态分区分配与回收",
-      "stem_sha256": "279a45e6260090d2cd1bfc34fd45f3ebbbb2bbaaf59fca3800409446081f17e4",
+      "stem_sha256": "fba08388afb98181cd0e4db3d20a62f633ff0e0bfc2fd6c9ae92e2fdc576f4ec",
       "previous_kp_ids": [
         "os.mem.alloc"
       ]
@@ -782,7 +782,7 @@
       ],
       "primaryFacet": "os.mem.page::快表与有效访问时间",
       "review_note": "快表与有效访问时间",
-      "stem_sha256": "1a10aa88be7a5a344e0bf214b612c435362426467adffddbe40089f8e41236d1",
+      "stem_sha256": "0bbdddff7b15afad03c6527bde6625de31d288af846d23dccdb4797c471bb26f",
       "previous_kp_ids": [
         "os.mem.page"
       ]
@@ -868,7 +868,7 @@
       ],
       "primaryFacet": "os.mem.virt::缺页与有效访问时间",
       "review_note": "缺页与有效访问时间",
-      "stem_sha256": "1fbb5196618db676c5394b8e67344969b433705e4c914f3c5fb25359d2aef541",
+      "stem_sha256": "a0e255b998bbd0afc1fadf14e9f5b80e8adc8012818ff38669d1bced68cee609",
       "previous_kp_ids": [
         "os.mem.virt"
       ]
@@ -1052,7 +1052,7 @@
       ],
       "primaryFacet": "os.mem.page::多级页表与地址划分",
       "review_note": "多级页表与地址划分",
-      "stem_sha256": "85d9cb993afe9967dacb3d9d5c06f4e6d66a7e64e40e46543e22a7527fe45aec",
+      "stem_sha256": "7f54e3c44686c945c85f9a8d5434529c1b73efdd6c31eb9c10bf8e75ae4977ad",
       "previous_kp_ids": [
         "os.mem.virt"
       ]
@@ -1257,7 +1257,7 @@
       ],
       "primaryFacet": "os.file.alloc::索引容量与空间开销",
       "review_note": "索引容量与空间开销",
-      "stem_sha256": "c7653a6bcfced0c1e43fbc92d4a84a5e8b1d38a3ea290cff2cf36da09faee9c2",
+      "stem_sha256": "075b7879ac2f65fb890dec0f8e9bbe2e673f8273637af8c55c748ea6b0aaad21",
       "previous_kp_ids": [
         "os.file.dir"
       ]
@@ -1545,7 +1545,7 @@
       ],
       "primaryFacet": "os.io.disk::调度序列与寻道距离",
       "review_note": "调度序列与寻道距离",
-      "stem_sha256": "260d088ddae399c5e15bed62f9c6256b939e957c123092c4c1c70579d60224e4",
+      "stem_sha256": "2d27eaa58e3101e84977d32d03fdf262bf8b88fed7b4ba48eb5e5145c0ecc58b",
       "previous_kp_ids": [
         "os.io.disk"
       ]
@@ -1575,7 +1575,7 @@
       ],
       "primaryFacet": "os.file.fs::启动流程与磁盘格式化",
       "review_note": "启动流程与磁盘格式化",
-      "stem_sha256": "bfd3b0d0046559d63652e60317162bc88572f18e21480b9c22775f6eb233a053",
+      "stem_sha256": "7f4b5c1f18a982bc6db0a2483a45c08b2f926daf7e8fa702c2fa126717e65df1",
       "previous_kp_ids": [
         "os.io.disk"
       ]
@@ -2465,7 +2465,7 @@
       ],
       "primaryFacet": "ds.tree.bt::结点度数与高度关系",
       "review_note": "结点度数与高度关系",
-      "stem_sha256": "97aa1364ab48d1577c6406b34b5350c0376c9bb69ad28467ffa35b3591c01f15",
+      "stem_sha256": "32826dacec9ba8d6b1093dfdaee28245267c71c16d92e1e8b07a9d1e99766ef2",
       "previous_kp_ids": [
         "ds.tree.bt"
       ]
@@ -2766,7 +2766,7 @@
       ],
       "primaryFacet": "ds.algo.design::查找与排序算法实现",
       "review_note": "二叉排序树性质判定；算法设计题，主考归入 ds.algo.design::查找与排序算法实现",
-      "stem_sha256": "be479096a81a0dc6c6be2510be5acddd8ed45a0337490f2fd076af56dc1565cc",
+      "stem_sha256": "638aab283c458f6d740a085fec751113a544f7475a48fd110b4654752173a504",
       "previous_kp_ids": [
         "ds.tree.thread"
       ]
@@ -2991,7 +2991,7 @@
       ],
       "primaryFacet": "ds.algo.design::图遍历与判定",
       "review_note": "图的存储转换与度数计算；算法设计题，主考归入 ds.algo.design::图遍历与判定",
-      "stem_sha256": "ad843e4e168798b7de71a3d9700364c4b5550f1e76bab6a53cc570c74aef66dd",
+      "stem_sha256": "7b8b7dddae752ae2a6ac1806dd8e2f32d94f841c62e33b3ebdd21373355ed553",
       "previous_kp_ids": [
         "ds.graph.store"
       ]
@@ -3052,7 +3052,7 @@
       ],
       "primaryFacet": "ds.algo.design::图遍历与判定",
       "review_note": "遍历判定与路径搜索；算法设计题，主考归入 ds.algo.design::图遍历与判定",
-      "stem_sha256": "f7ebe498f5eff6cc82a51b394779c41cfa7fa90e69cf25333a1558163b964648",
+      "stem_sha256": "d69c078d9676ba532efc1125b67b22d51aa2b4cba756f75868dc88424671c8ca",
       "previous_kp_ids": [
         "ds.graph.dfs-bfs"
       ]
@@ -3290,7 +3290,7 @@
       ],
       "primaryFacet": "ds.algo.design::图遍历与判定",
       "review_note": "拓扑序与有向无环图；算法设计题，主考归入 ds.algo.design::图遍历与判定",
-      "stem_sha256": "fad856251d2d82fac95cd5638940a85ad7cabbb289a8c3da543bec9649e9a6bc",
+      "stem_sha256": "ac25698eea34ab66cf03e5061604f9c750e05434b46d52da93f13225769a651e",
       "previous_kp_ids": [
         "ds.graph.topo"
       ]
@@ -3870,7 +3870,7 @@
       ],
       "primaryFacet": "ds.sort.select::堆结构与调整操作",
       "review_note": "堆结构与调整操作",
-      "stem_sha256": "e740b9b878519869db1b684cfc5efd9bcb0c3b8f84500dd55f12ee51d88061e3",
+      "stem_sha256": "b628cca5e61ef1275779ba1202bc60e00080123b6434453cd2334485ffb5a86d",
       "previous_kp_ids": [
         "ds.sort.select"
       ]
@@ -3902,7 +3902,7 @@
       ],
       "primaryFacet": "ds.algo.design::栈与队列应用",
       "review_note": "堆结构与调整操作；算法设计题，主考归入 ds.algo.design::栈与队列应用",
-      "stem_sha256": "f4773cb91de02d698a26b40dcdb6beae10b880ae6277390335dee05490c1baf3",
+      "stem_sha256": "cde7de17ab29eab9e38641e56e489ec7056785b2bc58fd72918eea0f92105107",
       "previous_kp_ids": [
         "ds.sort.select"
       ]
@@ -4136,7 +4136,7 @@
       ],
       "primaryFacet": "co.data.alu::补码加减与溢出标志",
       "review_note": "补码加减与溢出标志",
-      "stem_sha256": "1a7c19358f9c9f79efb75bff2d2b04a83e6e938af1a94bca81a35e2bf4992b70",
+      "stem_sha256": "fcb9bcf9f693b71e24fafef6bc94a4a59325add6c65f11a34c0456eec9ed3e3d",
       "previous_kp_ids": [
         "co.data.alu"
       ]
@@ -4670,7 +4670,7 @@
       ],
       "primaryFacet": "co.isa.format::机器代码与程序执行",
       "review_note": "OCR将两道机器代码题串在一起且缺第2题独立条目，待原页核对，不作代表题。",
-      "stem_sha256": "986580031ae494e30e56d4315677b7cb915f4ca15e2f186e04a130e8cac827d6",
+      "stem_sha256": "57cb2e860e998e1bf7f894775e661fe68aae8c894003efdbaa73ad18e4ef17cc",
       "diagnostic_eligible": false,
       "previous_kp_ids": [
         "co.isa.format"
@@ -4875,7 +4875,7 @@
       ],
       "primaryFacet": "co.cpu.datapath::数据通路与控制信号",
       "review_note": "数据通路与控制信号",
-      "stem_sha256": "6e534d7ee86d75f8c46115c7120eb8e098120ee8b5296bfece054ff896f1761a",
+      "stem_sha256": "b6e186d66e2f6500724ef20362bc467c8ccb48f2b032f911e7deffe937b4d8bd",
       "previous_kp_ids": [
         "co.cpu.datapath"
       ]
@@ -5118,7 +5118,7 @@
       ],
       "primaryFacet": "co.io.dma::DMA与查询中断开销对比",
       "review_note": "DMA与查询中断开销对比",
-      "stem_sha256": "6c83dc5c51d973d13b0e327d329e77f01e947a3c5fa87a078214ba9931312ed6",
+      "stem_sha256": "87b2a22ca7e1d96d2e8ed8ba88fd812b4a2f53bcc117b2892b19471e28515235",
       "previous_kp_ids": [
         "co.io.dma"
       ]
@@ -5163,7 +5163,7 @@
       ],
       "primaryFacet": "co.io.dma::DMA与查询中断开销对比",
       "review_note": "DMA与查询中断开销对比",
-      "stem_sha256": "847da1c51dd6b8bda1cc206c880096a602010eeb0db09341e765957cfb969fe1",
+      "stem_sha256": "04c453f846ac5d2231f363c36416ef30ad25cf011b618e1772d920d8e7ef44c1",
       "previous_kp_ids": [
         "co.io.dma"
       ]
@@ -5362,7 +5362,7 @@
       ],
       "primaryFacet": "cn.dll.framing::窗口协议与信道利用率",
       "review_note": "窗口协议与信道利用率",
-      "stem_sha256": "96b9973621780e1d25824c4f5b0bd71a4eeb099c64ba11d21215f61cfd1d96c8",
+      "stem_sha256": "27746f8efd5757ecdc9853c6193d574eb045a8edf9b81e581f565461f4c02d7f",
       "previous_kp_ids": [
         "cn.dll.framing"
       ]
@@ -5791,7 +5791,7 @@
       ],
       "primaryFacet": "cn.net.route::OSPF链路状态与路由计算",
       "review_note": "OSPF链路状态与路由计算",
-      "stem_sha256": "2d478d7fecf4a25297c0aef223fc4e6989e294455313bce0fb2faa65d8dc4fdf",
+      "stem_sha256": "4ebbabbaf5111fb77d2207ebe39b34e97d5d2c71ac8993b7e315d73bb2326486",
       "previous_kp_ids": [
         "cn.net.route"
       ]
@@ -5865,7 +5865,7 @@
       ],
       "primaryFacet": "cn.net.ip::子网互连与NAT配置",
       "review_note": "子网互连与NAT配置",
-      "stem_sha256": "42e91b611eecc81471c8f90ee3aad549a8f685ca89c96cedfca668e4975d9519",
+      "stem_sha256": "70cb7fb8d7d1996cdb34aca128faced5d2c70ff4a894ffbcbe3e18d33ba35cf7",
       "previous_kp_ids": [
         "cn.net.route"
       ]
@@ -5939,7 +5939,7 @@
       ],
       "primaryFacet": "cn.trans.udp::UDP首部与端口",
       "review_note": "UDP首部与端口",
-      "stem_sha256": "08fa5e4f57f8b2f94a304bf92e897bc76fae1d64b40e324c230c52056664b842",
+      "stem_sha256": "27eeda9397545fc19372ee83ef184b057f527836dd1b28457d4fbeafd186e4db",
       "previous_kp_ids": [
         "cn.trans.udp"
       ]
@@ -6222,7 +6222,7 @@
       ],
       "primaryFacet": "cn.app.other::FTP与TCP传输过程",
       "review_note": "FTP与TCP传输过程",
-      "stem_sha256": "1f69d767d33c10c2c8c842fb07e783bece1b18f39ddad71246b3d679d2a13a97",
+      "stem_sha256": "b11fb1d047deab4a5ceaa2554ffca3fd55ed1c07f3241d21d4b37b41043ac538",
       "previous_kp_ids": [
         "cn.app.other"
       ]
@@ -6296,7 +6296,7 @@
       ],
       "primaryFacet": "cn.app.http::Web访问与跨层封装",
       "review_note": "Web访问与跨层封装",
-      "stem_sha256": "a0aa2f9998ee989482ef8074428e895d104bbe90102212690c12ff3a8f3dde70",
+      "stem_sha256": "668130ba3caa4e3d017d22db0c360975e17d8afec92bf3c851646f3a547dc981",
       "previous_kp_ids": [
         "cn.app.http"
       ]
